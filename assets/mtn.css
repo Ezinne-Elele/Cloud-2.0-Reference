@@ -635,3 +635,13 @@ h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -.005em; }
 .sla-t td > a { display: block; margin-top: 6px; }
 .sla-c { display: grid; gap: 6px; padding-right: 16px; } .sla-l { font-weight: 700; font-size: 13px; } .sla-l.breach { color: var(--er, #B42318); } .sla-l.warn { color: #8A5A00; }
 
+/* Staff tables: IDs and dates stay on one line; the two-pane list gets the wider side */
+.tbl .mono, .tbl td.mono, .tbl td code { white-space: nowrap; }
+.tbl th { white-space: nowrap; }
+.work { grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr) !important; }
+.work .tbl td.small, .work .tbl td.mono { white-space: nowrap; }
+
+.work .tbl th, .work .tbl td { padding-left: 10px; padding-right: 10px; }
+.work .tbl td:first-child, .work .tbl th:first-child { padding-left: 16px; }
+.tbl th, .tbl td { padding-left: 12px; padding-right: 12px; }
+.tbl th:first-child, .tbl td:first-child { padding-left: 16px; }

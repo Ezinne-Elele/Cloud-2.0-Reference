@@ -109,7 +109,7 @@ function queuePage(k) {
 }
 function groupPage(g) {
   const G = Sp.GROUPS[g], all = sp().tickets.filter((t) => t.group === g), c = (f) => all.filter(f).length;
-  return head(G.t, `L2: ${G.L2.join(', ')}. L3: ${G.L3.join(', ')}.`) + `<div class="grid3" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">${[['Unassigned', (t) => t.status === 'routed'], ['In progress', (t) => ['in_progress', 'pending_eng'].includes(t.status)], ['At L3', (t) => open(t) && t.level === 'L3'], ['Solution offered', (t) => t.status === 'resolved']].map(([l, f]) => `<section class="card card-b"><div class="stat-l">${l}</div><div class="big">${c(f)}</div></section>`).join('')}</div><section class="card">${rows(all.filter((t) => t.status !== 'triaged').sort((a, b) => open(b) - open(a) || sortT(a, b)))}</section>`;
+  return head(G.t, `L2: ${G.L2.join(', ') || 'no one assigned'}. L3: ${G.L3.join(', ') || 'no one assigned'}.`) + `<div class="grid3" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px">${[['Unassigned', (t) => t.status === 'routed'], ['In progress', (t) => ['in_progress', 'pending_eng'].includes(t.status)], ['At L3', (t) => open(t) && t.level === 'L3'], ['Solution offered', (t) => t.status === 'resolved']].map(([l, f]) => `<section class="card card-b"><div class="stat-l">${l}</div><div class="big">${c(f)}</div></section>`).join('')}</div><section class="card">${rows(all.filter((t) => t.status !== 'triaged').sort((a, b) => open(b) - open(a) || sortT(a, b)))}</section>`;
 }
 
 /* ---------- a ticket ---------- */
