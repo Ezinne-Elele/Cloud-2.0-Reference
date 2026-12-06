@@ -148,3 +148,70 @@ Status is one of: **Fixed**, **Partly fixed**, **Design only**, **Not done**. "T
 
 - Screen-reader and keyboard-only use beyond what the walk-through clicks. Contrast was not measured.
 - Anything that needs MTN's real systems: Entra, Morpheus, the payment gateway, ServiceNow and Microsoft 365.
+
+
+---
+
+# Change 2: AWS-style sign-in, and a cleaner UI (2026-12-06)
+
+## Sign-up and sign-in now follow the AWS model
+
+A tenant owns its identities. This replaces the 2026-11 rule "one email is one person with memberships in several tenants".
+
+| Who | Signs in with | Second step |
+| --- | --- | --- |
+| **Root user** (one per tenant) | Email and password | Compulsory: authenticator app or passkey, up to 8 devices, 8 one-time recovery codes. No SMS. |
+| **IAM user** (any number) | Tenant ID (12 digits) or alias, user name, password | Optional per user. A tenant can require it for everyone. |
+
+- **One email, one tenant.** A root email is unique across all tenants. Anyone who needs a second tenant uses another email.
+- **Nobody is signed in half-way.** After a right password the sign-in moves through confirm email, change first-time password, set up or give the second step. Until the last step is done there is no session (`S.pending` holds the step).
+- **Root sign-up:** email and password, six-digit email code, second step, recovery codes shown once, then the portal.
+- **IAM users are created by an administrator** (`createUser`) with a first-time password that must be changed at the first sign-in. Administrators reset passwords and second steps (`resetUserPassword`, `resetUserMfa`). The root user resets by email, and never skips the second step.
+- **Removed:** Google, GitHub, Microsoft and passkey as a login, provider linking, invitations, the tenant chooser and switcher, "start another tenant", Owners (up to 2), step down. The root user cannot be removed or demoted.
+- **Kept:** company sign-in, per tenant. It needs a connected directory and reaches only the IAM user whose contact email matches. When a tenant requires it, password sign-in for IAM users is refused.
+- **Sign-in errors never say which part was wrong** (Tenant ID, user name or password).
+- **Sign-in address:** `index.html#iam=<alias or tenant id>` pre-fills the tenant. The root user can set an alias under Identity Center, Overview.
+- **Design only:** recovery of a lost root second step with no recovery codes (the request is logged and support handles it), session length, and a real TOTP and WebAuthn (the demo uses a simulated code and passkey).
+
+### How it is stored
+
+- Each sign-in is a principal id: the root email, or `<tenant id>/<user name>`. `S.session`, `members[].email`, `mUsers` and audit actors hold it. `members[].contact` keeps an optional email for notices.
+- `S.users[pid]` has `kind` (`root` or `iam`), `username`, `tenantId`, `pw`, `mustChange`, `mfa[]`, `recovery[]`.
+- **Schema 3 migration** (`migrateIdentity`, same storage key): each tenant's owner becomes the root user (and must set up a second step at the next sign-in). Everyone else becomes an IAM user with their old email as contact and a user name from the email. Open invitations become users who must change their first password. A person in three tenants becomes three IAM users. Safe to run twice. The `E-12` test loads a state captured from the old code (`tests/fixtures/v7-email-model.json`).
+
+### Tests
+
+- **Customer side rewritten for the new model:** B-01, B-02, B-03, B-04, B-06, B-07, B-13, B-15.
+- **New, Part E:** E-01 to E-12 (no session until every step is done, second step, recovery codes single use, one email per tenant, same user name in two tenants, first-time password, create and reset, tenant-wide second step, last second step, password rules, company sign-in, migration).
+- **Result:** 64 of 64 pass (`cd tests && npm test`). Browser walk: 59 of 59 steps, no console errors, every page checked at 390 px (`node tests/walk.js`).
+
+## UI refresh
+
+See `DESIGN.md`. One spacing scale and type scale, Figtree and IBM Plex Mono now loaded on every page, sentence-case headings, hairline cards, consistent hover, press and focus states, a rebuilt sign-in page, and Identity Center screens for IAM users, second steps, password and the Tenant ID.
+
+### Security fixes after the automated review (2026-12-06)
+
+- **Migrated accounts no longer get a known password.** A root user or IAM user who had no password gets none (`pw` empty, refused at sign-in). Root users set one through the emailed reset code, IAM users through an administrator reset. Test E-12 checks this.
+- **Secrets use the browser's secure random generator** (`crypto.getRandomValues`, rejection sampling). Authenticator keys are 160 bits, recovery codes about 74 bits (`xxxxx-xxxxx-xxxxx`), first-time passwords about 60 bits.
+- **Left on purpose:** the sample accounts created by the demo seed still use the shared demo password, and the authenticator code is a simulated one. Both exist only so the demo can be walked through, and the password is shown only while the demo flag is on.
+
+### Review of the staff and remaining customer pages (2026-12-06)
+
+Looked at every staff app and the customer pages (home, messages, notices, support, onboarding, identity, billing, cloud console) at 1280 and 390 px.
+- **Fixed:** every staff page scrolled sideways on a phone (top bar too wide), and so did the customer pages once signed in. The top bar now keeps icons and the avatar and drops the words below 640 px. The desk menu is a scrollable list on small screens instead of a broken horizontal strip. Card headers wrap their button under the text. Wide tables no longer push the page wider.
+- **Fixed:** the breadcrumb read "Support1" because it included the unread count from the menu.
+- **No change needed:** desktop layouts of the staff apps, support, onboarding and the cloud console already follow the spacing and type scale.
+
+### Awwwards pass, part 2 (2026-12-06)
+
+Billing, support and onboarding rebuilt in the card language: balance card (billing overview, budget tab, home), reply-times card (support), progress card (onboarding). Signed-in `shoot.mjs` reports found and fixed: throttled LCP (test server had no compression; 1.7 s with gzip), a 32 px layout shift when the breadcrumb arrived (now reserved, CLS 0.01), banner and breadcrumb links under 24 px. Self-score now 7.2. 64 of 64, 59 of 59, axe clean on 16 views, 0 of 19 pages overflow.
+
+### Awwwards pass (2026-12-06, second UI pass)
+
+Concept: the portal is a prepaid scratch card (see `DESIGN.md`). Self-score 6.9; the skill's bar is 8 in every area.
+- **New:** Tenant ID card on sign-in (digits print as typed, foil scratches off after the password step), portal home and Identity Center overview; foil-covered recovery codes and first-time passwords with a Reveal button; `404.html`; phone Menu button (`assets/shell.js`); self-hosted fonts (`assets/fonts`); skip link on every app page; meta and Open Graph tags on sign-in.
+- **Changed:** one hover verb across buttons, links, nav, tabs and the brand mark (left-to-right fill); sign-in headings go through one `H1` helper (one `<h1>` in the file); the Users table "Cloud console" cell is one line; home no longer shows the internal tenant id (`tnt-...`) and shows the 12-digit Tenant ID instead.
+- **Fixed (found by the QA tools):** reduced motion left the foil flickering (1 ms infinite loop, now `animation: none`); desk top bar overflowed by 13 px with the new Menu button; billing budget scrolled sideways on phones (`.sr` text escaped the table scroll area and a `1fr` column could not shrink); axe findings: Messages, Account, Demo and Help button labels did not contain their visible text, heading order, empty table headers, low contrast on crumbs and disabled app tiles, an unlabeled landmark, an icon button with no name on phones.
+- **Caught by me:** the first hover rule turned dark buttons white-on-white ("Open cloud console"); each button variant now sweeps its own color.
+- **Not done:** audit FAILs on `verification.html`, `morpheus.html` and the pricing calculator (headings built by script); hover and keyboard reports for signed-in pages; page-to-page transitions; layouts of billing, support and onboarding.
+

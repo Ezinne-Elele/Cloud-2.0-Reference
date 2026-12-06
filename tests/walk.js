@@ -79,26 +79,44 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const sodMsg = await ev(() => (document.querySelector('#mp-err') || {}).textContent || ''); step('(f) A mapping that gives both sides of a pair is refused on screen', /Separation of duties/.test(sodMsg), sodMsg);
   await ev(() => document.querySelector('.scrim') && document.querySelector('.scrim').remove());
 
-  /* (g) Customer sign-up: individual, end to end */
-  await go('index.html'); await page.type('#email', 'walk.individual@gmail.com'); await page.type('#pw', 'walk-pass-123'); await page.click('#f .btn-primary'); await sleep(500);
-  const banner = await text(); step('(g) After sign-up: "Confirm your email" banner', /Confirm your email/.test(banner)); await shot('g-confirm-banner');
-  const tok = await ev(() => MTN.state().users['walk.individual@gmail.com'].verifyToken); await go('index.html#confirm=' + tok); await sleep(1200);
-  const conf = await ev(() => MTN.state().users['walk.individual@gmail.com'].emailVerified); step('(g) The confirmation link confirms the email', conf);
+  /* (g) Customer sign-up: root user, end to end through the real screens */
+  await go('index.html'); await page.click('[data-act="view"][data-v="signup"]'); await sleep(150);
+  await page.type('#email', 'walk.individual@gmail.com'); await page.type('#pw', 'Walk-pass-123'); await page.click('#f .btn-primary'); await sleep(400);
+  const s1 = await ev(() => ({ session: MTN.state().session, stage: MTN.A.pending() && MTN.A.pending().stage, txt: document.body.innerText }));
+  step('(g) After sign-up nobody is signed in yet and the email code is asked for', s1.session === null && s1.stage === 'confirm' && /Check your email/.test(s1.txt), s1.stage); await shot('g-confirm-code');
+  await page.type('#code', '000000'); await page.click('#f .btn-primary'); await sleep(200); const badc = await ev(() => document.querySelector('#e-code').textContent); step('(g) A wrong email code is refused', /not right/.test(badc), badc);
+  const vc = await ev(() => MTN.state().users['walk.individual@gmail.com'].verifyCode); await page.$eval('#code', (e) => { e.value = ''; }); await page.type('#code', vc); await page.click('#f .btn-primary'); await sleep(400);
+  const s2 = await ev(() => ({ session: MTN.state().session, stage: MTN.A.pending() && MTN.A.pending().stage, txt: document.body.innerText })); step('(g) The right code leads to the compulsory second step, still not signed in', s2.session === null && s2.stage === 'enroll' && /Add a second step/.test(s2.txt), s2.stage); await shot('g-second-step');
+  const tc = await ev(() => MTN.totpCode(MTN.state().users['walk.individual@gmail.com'].mfaDraft, Date.now())); await page.type('#code', tc); await page.click('#f .btn-primary'); await sleep(400);
+  const s3 = await ev(() => ({ session: MTN.state().session, codes: document.querySelectorAll('.codes li').length })); step('(g) Recovery codes are shown once before the portal opens', s3.session === null && s3.codes === 8, s3); await shot('g-recovery');
+  await page.click('#saved'); await page.click('[data-act="finish"]'); await sleep(700); step('(g) Saving the codes opens the portal as the root user', page.url().endsWith('console.html') && (await ev(() => MTN.state().session)) === 'walk.individual@gmail.com', page.url());
   await go('console.html'); await ev(() => { const a = MTN.me(); MTN.A.setType(a, 'Walk Individual', 'individual'); MTN.A.sendOtp(a, '08061234567'); MTN.A.verifyOtp(a, a.phone.otp); MTN.A.saveBilling(a, { name: 'Walk Individual', address: '1 Test Street, Lagos' }, { num: '4084084084084081', exp: '09/30', cvc: '123' }); }); await sleep(3600);
   await go('console.html'); const act = await ev(() => MTN.me().status); step('(g) Individual verified, card added, console opens (status active)', act === 'active', act);
   await go('morpheus.html'); const mo = await text(); step('(g) The cloud console page opens', !/locked|not open/i.test(mo.slice(0, 400)) || /Instances|Deploy/i.test(mo));
   // Business sign-up through staff review
-  await go('index.html'); await ev(() => { MTN.A.signOut(); }); await go('index.html'); await page.type('#email', 'owner@walkbiz.ng'); await page.type('#pw', 'walk-pass-123'); await page.click('#f .btn-primary'); await sleep(400);
-  await ev(() => { const u = MTN.state().users['owner@walkbiz.ng']; MTN.A.confirmEmail(u.verifyToken); const a = MTN.me(); MTN.A.setType(a, 'Walk Owner', 'business'); MTN.A.submitBusiness(a, { company: 'Kora Freight & Logistics Ltd', rc: 'RC 1843322', tin: '1', address: '12 Adeola Odeku Street, Lagos', size: '51 to 250', role: 'Head of IT', docs: [{ kind: 'cac', name: 'c.pdf' }, { kind: 'id', name: 'i.jpg' }] }); MTN.A.saveBilling(a, { name: 'Kora Freight', address: 'Lagos' }, { num: '4084084084084081', exp: '09/30', cvc: '123' }); });
+  await go('index.html'); await ev(() => { MTN.A.signOut(); }); await go('index.html');
+  await ev(() => { const A = MTN.A; A.signUp('owner@walkbiz.ng', 'Walk-pass-123'); A.confirmCode(MTN.state().users['owner@walkbiz.ng'].verifyCode); const d = A.mfaDraft(); A.mfaAdd('totp', MTN.totpCode(d.secret, Date.now()), ''); A.finishEnrol(); const a = MTN.me(); MTN.A.setType(a, 'Walk Owner', 'business'); MTN.A.submitBusiness(a, { company: 'Kora Freight & Logistics Ltd', rc: 'RC 1843322', tin: '1', address: '12 Adeola Odeku Street, Lagos', size: '51 to 250', role: 'Head of IT', docs: [{ kind: 'cac', name: 'c.pdf' }, { kind: 'id', name: 'i.jpg' }] }); MTN.A.saveBilling(a, { name: 'Kora Freight', address: 'Lagos' }, { num: '4084084084084081', exp: '09/30', cvc: '123' }); });
   await staffAs('kemi.shittu@mtncloud.ng'); await go('verification.html');
   const biz = await ev(() => { const a = Object.values(MTN.state().accounts).find((x) => x.ownerEmail === 'owner@walkbiz.ng'); const r = MTN.A.review(a, 'approve', { cls: 'business', budget: 1000000 }); return { r, st: a.verification.state }; });
   step('(g) Kemi approves the business in Verification', biz.r.ok && biz.st === 'passed', biz); await shot('g-verification');
 
+  /* (g2) Root and IAM sign-in through the real screens */
+  await ev(() => MTN.A.signOut()); await go('index.html'); await page.select('#sampleSel', 'r|bisi.coker@ogunagro.ng'); await page.click('#f .btn-primary'); await sleep(400);
+  const m1 = await ev(() => ({ session: MTN.state().session, txt: document.body.innerText })); step('(g2) Root sign-in with the right password still asks for a second step', m1.session === null && /Second step/.test(m1.txt)); await shot('g2-root-second-step');
+  const mc = await ev(() => MTN.totpCode(MTN.state().users['bisi.coker@ogunagro.ng'].mfa[0].secret, Date.now())); await page.type('#code', mc); await page.click('#f .btn-primary'); await sleep(700);
+  step('(g2) The right code opens the portal, with no tenant chooser', page.url().endsWith('console.html') && (await ev(() => MTN.state().session)) === 'bisi.coker@ogunagro.ng' && !/Where do you want to work/.test(await text()));
+  await ev(() => MTN.A.signOut()); await go('index.html#iam=ogun-agro'); const pre = await ev(() => document.querySelector('#tenant') && document.querySelector('#tenant').value); step('(g2) The sign-in address pre-fills the tenant', pre === 'ogun-agro', pre);
+  await page.type('#username', 'amaka.obi'); await page.type('#pw', 'Demo-Pass-2026'); await page.click('#f .btn-primary'); await sleep(400);
+  const ch = await text(); step('(g2) An IAM user with a first-time password must choose a new one', /Choose a new password/.test(ch)); await shot('g2-change-password');
+  await page.type('#pw', 'Amaka-New-Pass-77'); await page.type('#pw2', 'Amaka-New-Pass-77'); await page.click('#f .btn-primary'); await sleep(700);
+  step('(g2) After the change the IAM user lands in the portal', page.url().endsWith('console.html') && /amaka\.obi/.test(await ev(() => MTN.state().session)));
+  await go('console.html#/identity/users'); const noUsers = await text(); step('(g2) An IAM user without the people right cannot create users', !/Create a user/.test(noUsers)); await shot('g2-iam-user-view');
+
   /* (h) Kunle: invite, change role, raise a ticket, onboarding, notices */
   await go('index.html'); await ev(() => { MTN.A.enter('kunle.ajayi@deltashield.ng'); MTN.save(); }); await go('console.html#/identity/users');
-  await ev(() => { const a = MTN.me(); MTN.A.invite(a, { email: 'walk.member@deltashield.ng', name: 'Walk Member', roleId: 'viewer' }); });
-  const inv = await ev(() => MTN.me().members.find((m) => m.email === 'walk.member@deltashield.ng').status); step('(h) Invitation is created as invited (not active)', inv === 'invited', inv);
-  const role = await ev(() => MTN.A.changeRole(MTN.me(), 'emeka.nwosu@deltashield.ng', 'finance').ok); step('(h) Kunle changes a member\'s role', role);
+  await ev(() => { const a = MTN.me(); MTN.A.createUser(a, { username: 'walk.member', name: 'Walk Member', contact: 'walk.member@deltashield.ng', roleId: 'viewer' }); });
+  const inv = await ev(() => { const a = MTN.me(), m = a.members.find((x) => x.username === 'walk.member'); return m && MTN.state().users[m.email].mustChange && m.status === 'active'; }); step('(h) A created user must change the first-time password', inv === true, inv);
+  const role = await ev(() => MTN.A.changeRole(MTN.me(), MTN.iamPid(MTN.me(), 'emeka.nwosu'), 'finance').ok); step('(h) Kunle changes a user\'s role', role);
   const tk = await ev(() => Sup.A.create(MTN.me(), { kind: 'technical', category: Sup.KINDS.technical.cats[0], subject: 'Walk ticket', desc: 'Testing', priority: 'P3' })); step('(h) Kunle raises a ticket', tk && tk.ok !== false, tk && tk.error);
   await go('console.html#/onboarding'); const on = await text(); step('(h) Onboarding page renders', /onboarding/i.test(on)); await go('console.html#/notices'); const no = await text(); step('(h) Notices page renders', /notice/i.test(no)); await shot('h-notices');
   await go('console.html#/identity/security'); const sec = await text(); step('(h) Unenforced settings are labelled Design only', /Design only/.test(sec)); await shot('h-security');
@@ -119,7 +137,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ev(() => { Staff.D().mfa.at = Date.now() - 6 * 60000; MTN.save(); }); await ev(() => { document.querySelector('[data-act="fill"]').click(); }); await page.click('#f2 .btn-primary'); await sleep(300);
   const exp = await text(); step('(j) An expired code is refused', /expired/i.test(exp));
   await go('index.html'); await page.type('#email', 'not-an-email'); await page.type('#pw', 'x'); await page.click('#f .btn-primary'); await sleep(200);
-  step('(j) A wrong email is refused with a message', /valid email/i.test(await text()));
+  step('(j) A wrong root email or password is refused with one message', /email or password is not right/i.test(await text()));
   await staffAs('dayo.cole@mtncloud.ng'); await go('platform.html');
   const q = await ev(() => { BOX.simulateOutage('CRM'); const n = BOX.plat().dlq.length; MTN.ev('walk.event', null, {}); return [n, BOX.plat().dlq.length]; }); step('(j) Integration outage: new events queue for the down subscriber', q[1] === q[0] + 1, q);
   const p2 = await browser.newPage(); watch(p2); await p2.goto(BASE + 'staff-access.html'); await sleep(300);

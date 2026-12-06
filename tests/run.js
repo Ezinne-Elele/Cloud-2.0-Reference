@@ -181,25 +181,37 @@ T('A-22', 'Packages are not re-created on reload; a saved change persists', () =
 
 /* ---------------- Part B: customer flows ---------------- */
 const CW = () => W(['core.js', 'support.js', 'comms.js', 'm365.js', 'onboarding.js']); // a customer page: no staff layer
-T('B-01', 'An invited address joins only after confirming the email and accepting', () => {
-  const w = CW(), A = w.MTN.A; const a = cust(w, 'kunle.ajayi@deltashield.ng'); A.invite(a, { email: 'cfo@deltashield.ng', name: 'CFO', roleId: 'admin' }); A.signOut();
-  const r = A.signUp('cfo@deltashield.ng', 'attacker-pw-123'); const m = a.members.find((x) => x.email === 'cfo@deltashield.ng'); const before = m.status;
-  const acc = A.acceptInvite(a.id); const tok = w.MTN.state().users['cfo@deltashield.ng'].verifyToken; A.confirmEmail(tok); const acc2 = A.acceptInvite(a.id);
-  return pass(r.ok && before === 'invited' && !acc.ok && acc2.ok && m.status === 'active', { before, acc: acc.error });
+// Customer identities (AWS model): the root user is the email, an IAM user is "<tenant id>/<user name>".
+const iam = (w, a, u) => w.MTN.iamPid(a, u);
+const code = (w, pid) => w.MTN.totpCode(w.MTN.state().users[pid].mfa.find((d) => d.type === 'totp').secret, Date.now());
+// A complete root sign-up: email code, authenticator app, recovery codes saved. Leaves the new root user signed in.
+const fullSignup = (w, email, pw = 'Strong-Pass-123') => {
+  const A = w.MTN.A, r = A.signUp(email, pw); if (!r.ok) return r;
+  const c = A.confirmCode(w.MTN.state().users[email].verifyCode); const d = A.mfaDraft(); const m = A.mfaAdd('totp', w.MTN.totpCode(d.secret, Date.now()), ''); const f = A.finishEnrol();
+  return { ok: !!(c.ok && m.ok && f.ok), tid: r.tid };
+};
+T('B-01', 'Signing up with a colleague\'s email gives no access to their tenant', () => {
+  const w = CW(), A = w.MTN.A; const a = cust(w, 'kunle.ajayi@deltashield.ng'); const cr = A.createUser(a, { username: 'cfo', name: 'CFO', contact: 'cfo@deltashield.ng', roleId: 'admin' }); A.signOut();
+  const r = A.signUp('cfo@deltashield.ng', 'Attacker-pw-123'); const mid = w.MTN.state().session, pend = A.pending(), ready = A.ready();
+  const done = fullSignup(w, 'cfo2@deltashield.ng'); const mine = w.MTN.me();
+  return pass(cr.ok && r.ok && mid === null && pend.stage === 'confirm' && !ready && done.ok && mine.id !== a.id && !w.MTN.memberOf(a, 'cfo2@deltashield.ng') && !w.MTN.memberOf(a, 'cfo@deltashield.ng'), { mid, stage: pend && pend.stage });
 });
-T('B-02', 'A provider cannot sign in to someone else\'s account', () => {
-  const w = CW(), A = w.MTN.A; A.signOut(); const r = A.provider('github', 'kunle.ajayi@deltashield.ng', 'x'), un = A.provider('microsoft', 'new.person@outlook.com', 'x', false);
-  return pass(!r.ok && r.needsLink && w.MTN.state().session !== 'kunle.ajayi@deltashield.ng' && !un.ok, { r: r.error, un: un.error });
+T('B-02', 'No sign-in by provider, and a wrong Tenant ID looks like a wrong password', () => {
+  const w = CW(), A = w.MTN.A; A.signOut(); const a = w.MTN.tenantByRef('delta-shield');
+  const noProv = typeof A.provider === 'undefined' && typeof A.linkProvider === 'undefined';
+  const badTenant = A.signInIam('000000000000', 'emeka.nwosu', 'Demo-Pass-2026'), badUser = A.signInIam(a.tid, 'nobody', 'Demo-Pass-2026'), badPw = A.signInIam(a.tid, 'emeka.nwosu', 'wrong-Pass-1');
+  const asRoot = A.signInRoot('emeka.nwosu@deltashield.ng', 'Demo-Pass-2026'); // an IAM contact email is not a root user
+  return pass(noProv && !badTenant.ok && badTenant.error === badUser.error && badUser.error === badPw.error && !asRoot.ok && w.MTN.state().session === null, { e: badTenant.error });
 });
-T('B-03', 'Members never see codes or another tenant\'s mail', () => {
+T('B-03', 'Users never see codes or another tenant\'s mail', () => {
   const w = CW(), A = w.MTN.A; const o = cust(w, 'bisi.coker@ogunagro.ng'); o.verification.state = 'not_started'; A.sendOtp(o, '08031112223');
-  A.enter('chidi.eze@ogunagro.ng'); A.switchTenant(o.id); const sawCode = w.MTN.state().outbox.filter(w.MTN.visible).some((m) => /code is \d{6}/.test(m.body));
-  const d = cust(w, 'kunle.ajayi@deltashield.ng'), b = A.startTenant(); w.MTN.send(b, { cat: 'billing', subject: 'PERSONAL invoice', body: 'x' });
-  A.enter('sade.ogunleye@deltashield.ng'); A.switchTenant(d.id); const sawOther = w.MTN.state().outbox.filter(w.MTN.visible).some((m) => m.subject === 'PERSONAL invoice');
+  A.enter(iam(w, o, 'chidi.eze')); const sawCode = w.MTN.state().outbox.filter(w.MTN.visible).some((m) => /code is \d{6}/.test(m.body));
+  const d = cust(w, 'kunle.ajayi@deltashield.ng'); w.MTN.send(o, { cat: 'billing', subject: 'OGUN invoice', body: 'x' });
+  A.enter(iam(w, d, 'sade.ogunleye')); const sawOther = w.MTN.state().outbox.filter(w.MTN.visible).some((m) => m.subject === 'OGUN invoice');
   return pass(!sawCode && !sawOther, { sawCode, sawOther });
 });
 T('B-04', 'Customer billing actions check the role', () => {
-  const w = CW(), A = w.MTN.A; const a = cust(w, 'kunle.ajayi@deltashield.ng'); A.enter('emeka.nwosu@deltashield.ng'); A.switchTenant(a.id);
+  const w = CW(), A = w.MTN.A; const a = cust(w, 'kunle.ajayi@deltashield.ng'); A.enter(iam(w, a, 'emeka.nwosu'));
   const due = a.billing.invoices.find((i) => i.status !== 'paid'); const r = { pay: due ? A.payInvoice(a, due.id).ok : false, top: A.topUp(a, 5000, 'Bank transfer').ok, contacts: A.saveContacts(a, ['x@evil.ng'], true).ok, alerts: A.saveAlerts(a, [], '').ok };
   return pass(Object.values(r).every((x) => !x), r);
 });
@@ -210,13 +222,14 @@ T('B-05', 'Type and verified business details are locked after activation', () =
 });
 T('B-06', 'One mobile number verifies one account', () => {
   const w = CW(), A = w.MTN.A, out = [];
-  for (let i = 0; i < 2; i++) { A.signOut(); A.signUp(`fraud${i}@gmail.com`, 'password123'); const a = w.MTN.me(); A.setType(a, 'Fraud ' + i, 'individual'); const s = A.sendOtp(a, '08039998877'); out.push(s.ok ? A.verifyOtp(a, a.phone.otp).ok : false); }
+  for (let i = 0; i < 2; i++) { A.signOut(); fullSignup(w, `fraud${i}@gmail.com`); const a = w.MTN.me(); A.setType(a, 'Fraud ' + i, 'individual'); const s = A.sendOtp(a, '08039998877'); out.push(s.ok ? A.verifyOtp(a, a.phone.otp).ok : false); }
   return pass(out[0] === true && out[1] === false, out);
 });
-T('B-07', 'Password guessing locks; recovery works', () => {
-  const w = CW(), A = w.MTN.A; A.signUp('victim@gmail.com', 'correct-horse'); A.signOut(); let n = 0; for (let i = 0; i < 6; i++) if (!A.signIn('victim@gmail.com', 'guess' + i).ok) n++;
-  const right = A.signIn('victim@gmail.com', 'correct-horse'); A.requestReset('victim@gmail.com'); const code = w.MTN.state().users['victim@gmail.com'].reset.code; const reset = A.resetPassword('victim@gmail.com', code, 'new-password-1');
-  return pass(!right.ok && right.locked && reset.ok, { right: right.error });
+T('B-07', 'Wrong passwords never lock sign-in; a reset never skips the second step', () => {
+  const w = CW(), A = w.MTN.A; fullSignup(w, 'victim@gmail.com'); A.signOut(); let n = 0; for (let i = 0; i < 6; i++) if (!A.signInRoot('victim@gmail.com', 'guess' + i).ok) n++;
+  const right = A.signInRoot('victim@gmail.com', 'Strong-Pass-123'); A.requestReset('victim@gmail.com'); const c = w.MTN.state().users['victim@gmail.com'].reset.code; const reset = A.resetPassword('victim@gmail.com', c, 'New-password-1');
+  const again = A.signInRoot('victim@gmail.com', 'New-password-1'), signed = w.MTN.state().session, v = A.verifyMfa({ code: code(w, 'victim@gmail.com') });
+  return pass(right.ok && !right.locked && n === 6 && reset.ok && again.ok && again.next === 'mfa' && signed === null && v.ok && w.MTN.state().session === 'victim@gmail.com', { right: right.error, again });
 });
 T('B-08', 'Onboarding asks Finance for the budget instead of setting it', () => {
   const src = fs.readFileSync(H.ASSETS + '/onboarding.js', 'utf8'); return pass(/requestBudgetForOnboarding/.test(src) && !/M\.A\.setBudget\(/.test(src), {});
@@ -239,15 +252,16 @@ T('B-12', 'Only verified businesses apply for invoicing', () => {
   const w = CW(), A = w.MTN.A; const t = cust(w, 'tobi.adeyemi@gmail.com'); const r = A.applyInvoicing(t, { spend: 'Over ₦20m', contact: 'x@y.ng' });
   return pass(!r.ok, r.error);
 });
-T('B-13', 'A tenant can have two Owners and hand over', () => {
-  const w = CW(), A = w.MTN.A; const d = cust(w, 'kunle.ajayi@deltashield.ng'); const mk = A.makeOwner(d, 'tunde.bakare@deltashield.ng'), down = A.stepDown(d);
-  return pass(mk.ok && down.ok && w.MTN.owners(d).length === 1 && w.MTN.owners(d)[0].email === 'tunde.bakare@deltashield.ng', { mk, down });
+T('B-13', 'A tenant has one root user, who cannot be removed or demoted', () => {
+  const w = CW(), A = w.MTN.A; const d = cust(w, 'kunle.ajayi@deltashield.ng'); const root = d.ownerEmail;
+  const rm = A.removeMember(d, root), ch = A.changeRole(d, iam(w, d, 'tunde.bakare'), 'owner');
+  return pass(w.MTN.LIMITS.ownerMax === 1 && typeof A.makeOwner === 'undefined' && !rm.ok && !ch.ok && w.MTN.owners(d).length === 1, { rm: rm.error, ch: ch.error });
 });
 let A_;
 T('B-15', 'Marketing consent is per person', () => {
   const w = CW(), C = w.Comms; C.st(); const o = cust(w, 'bisi.coker@ogunagro.ng'); C.A.setConsent(o, true);
-  A_ = w.MTN.A; A_.enter('funmi.adeyemi@ogunagro.ng'); A_.switchTenant(o.id);
-  return pass(C.A.consentOf(o.id, 'bisi.coker@ogunagro.ng') && !C.A.consentOf(o.id, 'funmi.adeyemi@ogunagro.ng'), {});
+  A_ = w.MTN.A; const fp = iam(w, o, 'funmi.adeyemi'); A_.enter(fp);
+  return pass(C.A.consentOf(o.id, 'bisi.coker@ogunagro.ng') && !C.A.consentOf(o.id, fp), {});
 });
 T('B-16', 'Onboarding deletion removes copies of messages and audit lines', () => {
   const src = fs.readFileSync(H.ASSETS + '/onboarding.js', 'utf8'); return pass(/S\.outbox = S\.outbox\.filter\(\(m\) => m\.ref !== e\.id\)/.test(src) && /erased/.test(src), {});
@@ -299,13 +313,97 @@ T('C-10', 'The design is signed off by someone other than its author', () => {
 });
 T('C-12', 'Insights exports are logged', () => { const w = W(); as(w, 'zainab.musa@mtncloud.ng'); w.URL.createObjectURL = () => 'blob:x'; const r = w.BOX.exportCsv('insights.view', 'f.csv', [['a']], 'monthly report'); return pass(r.ok && w.MTN.state().audit.some((x) => x.action === 'export' && x.actorId === 'zainab.musa@mtncloud.ng'), r); });
 
+/* ---------------- Part E: sign-up and sign-in, root user and IAM users ---------------- */
+T('E-01', 'Nobody is signed in until the email is confirmed and a second step is set up', () => {
+  const w = CW(), A = w.MTN.A; A.signOut(); const r = A.signUp('fresh@acme.ng', 'Strong-Pass-123'), S = w.MTN.state(), s1 = S.session, st1 = A.pending().stage;
+  const bad = A.confirmCode('000000'), ok = A.confirmCode(S.users['fresh@acme.ng'].verifyCode), st2 = A.pending().stage, s2 = S.session;
+  const d = A.mfaDraft(), wrong = A.mfaAdd('totp', '123456', ''), add = A.mfaAdd('totp', w.MTN.totpCode(d.secret, Date.now()), ''), st3 = A.pending().stage, s3 = S.session, fin = A.finishEnrol();
+  return pass(r.ok && s1 === null && st1 === 'confirm' && !bad.ok && ok.ok && st2 === 'enroll' && s2 === null && !wrong.ok && add.ok && add.recovery.length === 8 && st3 === 'recovery' && s3 === null && fin.ok && S.session === 'fresh@acme.ng' && A.ready(), { st1, st2, st3 });
+});
+T('E-02', 'A root user always passes a second step, with three ways to give it', () => {
+  const w = CW(), A = w.MTN.A; A.signOut(); const e = 'bisi.coker@ogunagro.ng'; const r = A.signInRoot(e, 'Demo-Pass-2026'), S = w.MTN.state();
+  const wrong = A.verifyMfa({ code: '000000' }), notYet = S.session; const okk = A.verifyMfa({ code: code(w, e) }), inNow = S.session; A.signOut();
+  A.signInRoot(e, 'Demo-Pass-2026'); const rc = S.users[e].recovery.length; const noRc = A.verifyMfa({ recovery: 'aaaa-aaaa' });
+  return pass(r.next === 'mfa' && notYet === null && !wrong.ok && okk.ok && inNow === e && rc === 8 && !noRc.ok, { r, rc });
+});
+T('E-03', 'A recovery code works once', () => {
+  const w = CW(), A = w.MTN.A; fullSignup(w, 'rec@acme.ng'); const S = w.MTN.state(), cd = A.newRecoveryCodes().recovery; A.signOut();
+  A.signInRoot('rec@acme.ng', 'Strong-Pass-123'); const first = A.verifyMfa({ recovery: cd[0] }); A.signOut();
+  A.signInRoot('rec@acme.ng', 'Strong-Pass-123'); const second = A.verifyMfa({ recovery: cd[0] });
+  return pass(first.ok && first.left === 7 && !second.ok && S.session === null, { left: first.left });
+});
+T('E-04', 'A root email belongs to one tenant', () => {
+  const w = CW(), A = w.MTN.A; A.signOut(); const dup = A.signUp('kunle.ajayi@deltashield.ng', 'Strong-Pass-123');
+  return pass(!dup.ok && dup.exists && w.MTN.state().session === null, dup.error);
+});
+T('E-05', 'The same user name in two tenants is two separate users', () => {
+  const w = CW(), A = w.MTN.A; const o = w.MTN.tenantByRef('ogun-agro'), d = w.MTN.tenantByRef('delta-shield'); A.signOut();
+  const a = A.signInIam('ogun-agro', 'priya.nwosu', 'Demo-Pass-2026'); const S = w.MTN.state(), s1 = S.session, t1 = w.MTN.me().id, role1 = w.MTN.roleOf(w.MTN.me()).id; A.signOut();
+  const b = A.signInIam(d.tid, 'priya.nwosu', 'Demo-Pass-2026'), s2 = S.session, t2 = w.MTN.me().id, role2 = w.MTN.roleOf(w.MTN.me()).id;
+  return pass(a.ok && b.ok && s1 !== s2 && t1 === o.id && t2 === d.id && role1 === 'finance' && role2 === 'operator' && w.MTN.tenantsOf(s2).length === 1, { s1, s2 });
+});
+T('E-06', 'An IAM user must change the first-time password before anything else', () => {
+  const w = CW(), A = w.MTN.A; A.signOut(); const r = A.signInIam('ogun-agro', 'amaka.obi', 'Demo-Pass-2026'), S = w.MTN.state(), s1 = S.session;
+  const weak = A.changePassword('short'), same = A.changePassword('Demo-Pass-2026'), ok = A.changePassword('Brand-New-Pass-9');
+  A.signOut(); const old = A.signInIam('ogun-agro', 'amaka.obi', 'Demo-Pass-2026'), neu = A.signInIam('ogun-agro', 'amaka.obi', 'Brand-New-Pass-9');
+  return pass(r.next === 'change' && s1 === null && !weak.ok && !same.ok && ok.ok && !old.ok && neu.ok && neu.next === 'done', { r, weak: weak.error });
+});
+T('E-07', 'An administrator creates a user and can reset the password, but not the root user\'s', () => {
+  const w = CW(), A = w.MTN.A; const o = cust(w, 'bisi.coker@ogunagro.ng'); const c = A.createUser(o, { username: 'new.hire', name: 'New Hire', roleId: 'viewer' });
+  const dupe = A.createUser(o, { username: 'new.hire', roleId: 'viewer' }), reserved = A.createUser(o, { username: 'root', roleId: 'viewer' }), badRole = A.createUser(o, { username: 'x.y', roleId: 'owner' });
+  const pid = iam(w, o, 'new.hire'), must = w.MTN.state().users[pid].mustChange; const rs = A.resetUserPassword(o, pid), rr = A.resetUserPassword(o, o.ownerEmail);
+  A.enter(iam(w, o, 'funmi.adeyemi')); const byFinance = A.createUser(o, { username: 'sneaky', roleId: 'viewer' });
+  return pass(c.ok && c.password.length >= 10 && must && !dupe.ok && !reserved.ok && !badRole.ok && rs.ok && rs.password !== c.password && !rr.ok && !byFinance.ok, { c: c.ok, rr: rr.error });
+});
+T('E-08', 'A tenant can require a second step from every IAM user', () => {
+  const w = CW(), A = w.MTN.A; const o = cust(w, 'bisi.coker@ogunagro.ng'); const sv = A.saveSecurity(o, Object.assign({}, o.security, { mfa: true })); A.signOut();
+  const r = A.signInIam('ogun-agro', 'funmi.adeyemi', 'Demo-Pass-2026'), S = w.MTN.state(), s1 = S.session; const d = A.mfaDraft(), add = A.mfaAdd('totp', w.MTN.totpCode(d.secret, Date.now()), ''), fin = A.finishEnrol();
+  const pid = iam(w, o, 'funmi.adeyemi'), inNow = S.session; A.signOut(); const again = A.signInIam('ogun-agro', 'funmi.adeyemi', 'Demo-Pass-2026');
+  return pass(sv.ok && r.next === 'enroll' && s1 === null && add.ok && !add.recovery && fin.ok && inNow === pid && again.next === 'mfa', { r, again });
+});
+T('E-09', 'A root user keeps at least one second step; removing a user frees the name', () => {
+  const w = CW(), A = w.MTN.A; const o = cust(w, 'bisi.coker@ogunagro.ng'); const only = w.MTN.state().users[o.ownerEmail].mfa[0].id, rm = A.mfaRemove(only);
+  const d = A.mfaDraft(); A.mfaAdd('totp', w.MTN.totpCode(d.secret, Date.now()), 'Second phone'); const rm2 = A.mfaRemove(only);
+  const gone = A.removeMember(o, iam(w, o, 'chidi.eze')), reuse = A.createUser(o, { username: 'chidi.eze', roleId: 'viewer' });
+  return pass(!rm.ok && rm2.ok && gone.ok && reuse.ok, { rm: rm.error });
+});
+T('E-10', 'Passwords need length, mixed case and a number', () => {
+  const w = CW(), A = w.MTN.A; A.signOut(); const a = A.signUp('weak1@acme.ng', 'short'), b = A.signUp('weak2@acme.ng', 'alllowercase12'), c = A.signUp('weak3@acme.ng', 'Strong-Pass-123');
+  return pass(!a.ok && !b.ok && c.ok && w.MTN.pwProblem('NoDigitsHereAtAll') !== '', { a: a.error, b: b.error });
+});
+T('E-11', 'Company sign-in reaches only a user whose contact email matches, in a tenant with a directory', () => {
+  const w = CW(), A = w.MTN.A; const o = cust(w, 'bisi.coker@ogunagro.ng'); A.signOut(); const none = A.signInSso('ogun-agro', 'funmi.adeyemi@ogunagro.ng');
+  A.enter(o.ownerEmail); A.saveSecurity(o, Object.assign({}, o.security, { directory: 'Microsoft Entra ID', requireCompany: true })); A.signOut();
+  const pw = A.signInIam('ogun-agro', 'funmi.adeyemi', 'Demo-Pass-2026'), who = A.signInSso('ogun-agro', 'nobody@ogunagro.ng'), ok = A.signInSso('ogun-agro', 'funmi.adeyemi@ogunagro.ng');
+  return pass(!none.ok && !pw.ok && pw.needsSso && !who.ok && ok.ok && w.MTN.state().session === iam(w, o, 'funmi.adeyemi') && w.MTN.state().method === 'sso', { none: none.error, pw: pw.error });
+});
+T('E-12', 'Old data moves into the new model: roots, IAM users and Tenant IDs', () => {
+  H.load(fs.readFileSync(__dirname + '/fixtures/v7-email-model.json', 'utf8'));
+  const w = CW(), S = w.MTN.state(), A = w.MTN.A, o = Object.values(S.accounts).find((a) => a.ownerEmail === 'bisi.coker@ogunagro.ng');
+  const checks = {
+    schema: S.schema === 3, tids: Object.values(S.accounts).every((a) => /^\d{12}$/.test(a.tid)), signedOut: S.session === null,
+    root: S.users['bisi.coker@ogunagro.ng'].kind === 'root' && S.users['bisi.coker@ogunagro.ng'].mfa.length === 0,
+    iam: !!S.users[o.tid + '/funmi.adeyemi'] && S.users[o.tid + '/funmi.adeyemi'].kind === 'iam', oldGone: !S.users['funmi.adeyemi@ogunagro.ng'],
+    contact: o.members.find((m) => m.username === 'funmi.adeyemi').contact === 'funmi.adeyemi@ogunagro.ng',
+    amaka: S.users[o.tid + '/amaka.obi'] && S.users[o.tid + '/amaka.obi'].mustChange === true && o.members.find((m) => m.username === 'amaka.obi').status === 'active',
+    priya: Object.values(S.users).filter((u) => u.kind === 'iam' && u.username === 'priya.nwosu').length === 2 && !!S.users['priya.nwosu@gmail.com'],
+    mUsers: Object.keys(o.mUsers).every((k) => S.users[k]),
+  };
+  checks.noKnownPassword = !A.signInRoot('bisi.coker@ogunagro.ng', 'Demo-Pass-2026').ok && !A.signInIam('ogun-agro', 'funmi.adeyemi', 'Demo-Pass-2026').ok && !A.signInRoot('bisi.coker@ogunagro.ng', '').ok;
+  A.requestReset('bisi.coker@ogunagro.ng'); const rc = S.users['bisi.coker@ogunagro.ng'].reset.code; checks.resetWorks = A.resetPassword('bisi.coker@ogunagro.ng', rc, 'Fresh-Pass-4321').ok;
+  A.signInRoot('bisi.coker@ogunagro.ng', 'Fresh-Pass-4321'); checks.rootNeedsSetup = A.pending() && A.pending().stage === 'enroll';
+  checks.iamNeedsAdminReset = A.resetUserPassword(Object.assign(o, {}), o.tid + '/funmi.adeyemi').error !== undefined; // not signed in, so refused
+  const twice = (() => { H.persist(w); const w2 = CW(); return w2.MTN.state().schema === 3 && Object.keys(w2.MTN.state().users).length === Object.keys(S.users).length; })(); checks.safeTwice = twice;
+  return pass(Object.values(checks).every(Boolean), checks);
+});
+
 /* ---------------- Part D and the migration ---------------- */
 T('D-1', 'Staff addresses cannot sign up as customers', () => { const w = CW(); const r = w.MTN.A.signUp('someone@mtncloud.ng', 'password123'); return pass(!r.ok, r.error); });
 T('MIGRATION', 'A saved state from before the fixes loads and lands in the new model', () => {
   H.load(fs.readFileSync(__dirname + '/fixtures/v7-before-fixes.json', 'utf8'));
   const w = H.win(), St = w.Staff, d = St.D(), u = (e) => St.userOf(e);
   const checks = {
-    schema: d.schema === 2 && w.MTN.state().schema === 2,
+    schema: d.schema === 2 && w.MTN.state().schema === 3,
     noGranular: !d.roles.l1 && !d.roles.commsappr,
     groupMap: !!d.groupMap['MTN-Support-L2'],
     graceDesk: St.appRolesOf(u('grace.akpan@mtncloud.ng'), 'desk').includes('l1'),

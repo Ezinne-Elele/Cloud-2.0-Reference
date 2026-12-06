@@ -91,7 +91,7 @@
     return Object.values(M.state().accounts).filter((a) => a.type === 'business' && a.tenant && a.status === 'active').map((a) => {
       const co = (a.business && a.business.company) || a.name, big = /delta/i.test(co), og = /ogun/i.test(co), b = a.tenant.budget;
       const pf = st().prefs[a.id];
-      const derived = (a.members || []).filter((m) => m.status === 'active').map((m) => ({ n: m.name || m.email.split('@')[0], e: m.email, role: roleKind(a, m) })).filter((c) => c.role);
+      const derived = (a.members || []).filter((m) => m.status === 'active').map((m) => ({ n: m.name || String(m.contact || m.email).split('@')[0], e: m.contact || m.email, role: roleKind(a, m) })).filter((c) => c.role);
       return { id: a.id, real: true, n: co, rg: big ? ['LOS1', 'ABV1'] : /sahel/i.test(co) ? ['ABV1'] : ['LOS1'], sv: big ? ['compute', 'block', 'db', 'backup', 'net'] : og ? ['compute', 'block'] : ['compute'], tier: b >= 20000000 ? 'Strategic' : b >= 5000000 ? 'Business' : 'Growth', mkt: pf && 'mkt' in pf ? pf.mkt : !big, am: AMS[hash(a.id) % 4], contacts: pf && pf.contacts ? pf.contacts : derived,
         res: { compute: (a.tenant.vms || []).map((v) => v.name).join(', ') || 'your virtual machines in this region', block: 'your block storage volumes', db: 'your managed databases', backup: 'your backup policies', net: 'your networks and load balancers', object: 'your object storage buckets' } };
     });

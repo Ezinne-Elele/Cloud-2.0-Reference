@@ -3,40 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Create your MTN Cloud account</title>
-<meta name="description" content="Create an MTN Cloud account or sign in.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Sign in to MTN Cloud</title>
+<meta name="description" content="Sign in to MTN Cloud as the root user of a tenant, or as an IAM user with a Tenant ID, a user name and a password. New here? Create a tenant.">
+<meta name="theme-color" content="#0B0F19">
+<meta property="og:title" content="Sign in to MTN Cloud"><meta property="og:description" content="Root users sign in with an email. IAM users sign in with a Tenant ID and a user name."><meta property="og:type" content="website"><meta property="og:image" content="assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="MTN Cloud portal: a Tenant ID shown as groups of four digits, the last group still under yellow foil"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="assets/og.png">
+<link rel="preload" href="assets/fonts/figtree-400_800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/mtn.css">
 <style>
-.auth { min-height: calc(100vh - var(--top)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); }
-.auth-l { display: grid; place-items: center; padding: 40px 24px; }
-.auth-card { width: min(440px, 100%); }
-.auth-card h1 { margin-bottom: 8px; }
-.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--sunk); border-radius: var(--r); margin: 22px 0 18px; }
-.seg button { border: 0; background: transparent; padding: 7px 16px; border-radius: var(--r-s); font-weight: 700; color: var(--tx-2); }
-.seg button[aria-pressed="true"] { background: #fff; color: var(--tx); box-shadow: 0 0 0 1px var(--line); }
-.prov { display: grid; gap: 10px; }
-.prov .btn { justify-content: flex-start; gap: 12px; min-height: 46px; }
-.or { display: flex; align-items: center; gap: 12px; color: var(--tx-3); font-size: 13px; margin: 20px 0; }
-.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.alt { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
-.legal { margin-top: 22px; font-size: 13px; color: var(--tx-3); }
-.legal a { color: var(--tx-2); }
-.auth-r { background: var(--ink); color: #fff; padding: 56px 52px; display: flex; flex-direction: column; justify-content: center; }
-.auth-r h2 { font-size: 22px; margin-bottom: 26px; max-width: 18ch; }
+.auth { min-height: calc(100vh - var(--top)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); }
+.auth-l { display: grid; place-items: center; padding: var(--s7) var(--s5); }
+.auth-card { width: min(448px, 100%); }
+.auth-card h1 { font-size: clamp(34px, 4vw, 52px); line-height: 1.02; letter-spacing: -.045em; font-weight: 700; margin-bottom: var(--s3); }
+.auth-card .lede { color: var(--tx-2); margin-bottom: var(--s5); }
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-bottom: var(--s5); }
+.who button { display: grid; gap: 2px; text-align: left; padding: var(--s3) var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: #fff; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.who button b { font-size: 15px; }
+.who button span { font-size: 13px; color: var(--tx-3); line-height: 1.35; }
+.who button:hover { border-color: var(--line-2); transform: translateY(-1px); }
+.who button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.form { display: grid; gap: var(--s3); }
+.form .btn-lg { margin-top: var(--s1); }
+.fine { margin-top: var(--s4); font-size: 13px; color: var(--tx-3); }
+.fine a, .linkish { color: var(--tx); font-weight: 600; text-underline-offset: 3px; }
+.linkish { background: none; border: 0; padding: 0; text-decoration: underline; }
+.alt { display: flex; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s3); font-size: 14px; }
+.auth-r { background: var(--ink); color: #fff; padding: var(--s7) var(--s7); display: flex; flex-direction: column; justify-content: center; gap: var(--s6); }
+.auth-r h2 { font-size: 22px; letter-spacing: -.02em; max-width: 20ch; }
 .auth-r .stepper .step::before { background: #2A3346; }
 .auth-r .dot { background: transparent; border-color: #3A455C; color: #AEB6C6; }
 .auth-r .step-t { color: #fff; } .auth-r .step-s { color: #AEB6C6; }
-.auth-r .step { padding-bottom: 26px; }
-.signed { margin-bottom: 20px; }
-.sample { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--tx-3); }
-.sample .btn { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 900px) { .auth { grid-template-columns: 1fr; } .auth-r { padding: 36px 24px; } }
+.auth-r .step { padding-bottom: var(--s4); }
+.auth-r .step.on .dot { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.auth-r .idcard { gap: var(--s4); padding: var(--s5); }
+.auth-r .digits { display: grid; grid-auto-flow: row; gap: var(--s1); font-size: clamp(48px, 5vw, 80px); }
+.idcard .cap { color: #AEB6C6; font-size: 14px; max-width: 34ch; margin: 0; }
+.idcard .cap b { color: #fff; font-weight: 600; }
+.compare { display: grid; gap: 0; }
+.compare > div { padding: var(--s3) 0; border-top: 1px solid #2A3346; }
+.compare b { display: block; margin-bottom: 4px; }
+.compare span { color: #AEB6C6; font-size: 14px; display: block; max-width: 46ch; }
+.tabs2 { display: flex; gap: var(--s1); border-bottom: 1px solid var(--line); margin-bottom: var(--s3); }
+.tabs2 button { border: 0; background: none; padding: 10px var(--s2); font-weight: 600; color: var(--tx-3); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs2 button[aria-selected="true"] { color: var(--tx); border-bottom-color: var(--ink); }
+.demo-box { margin-top: var(--s5); padding: var(--s3); background: var(--sunk); border-radius: var(--r); font-size: 13px; color: var(--tx-2); line-height: 1.6; }
+.demo-box label { display: block; margin-bottom: var(--s1); font-weight: 600; color: var(--tx); }
+.demo-box select { margin-bottom: var(--s1); font-size: 14px; }
+.demo-box code { font-family: 'IBM Plex Mono', monospace; color: var(--tx); }
+.tid { font: 500 14px 'IBM Plex Mono', monospace; }
+@media (max-width: 900px) { .auth { grid-template-columns: 1fr; } .auth-r { padding: var(--s6) var(--s4); gap: var(--s5); } .who { grid-template-columns: 1fr; } .auth-r .digits { grid-auto-flow: column; justify-content: start; gap: var(--s3); font-size: clamp(24px, 7.6vw, 44px); } .compare { display: none; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#card">Skip to the form</a>
 <header class="topbar">
   <a class="brand" href="index.html"><span class="brand-mark">MTN</span><span>Cloud</span></a>
   <div class="top-r">
@@ -45,106 +64,215 @@
   </div>
 </header>
 <main class="auth">
-  <section class="auth-l"><div class="auth-card" id="card"></div></section>
-  <aside class="auth-r" aria-label="What happens next">
-    <h2>What happens after you sign in</h2>
-    <ol class="stepper">
-      <li class="step"><span class="dot">1</span><div><div class="step-t">Choose how you will use MTN Cloud</div><div class="step-s">As an individual, or for a business.</div></div></li>
-      <li class="step"><span class="dot">2</span><div><div class="step-t">Verify who you are</div><div class="step-s">Individuals confirm a phone number with a text message. Businesses share company details and documents.</div></div></li>
-      <li class="step"><span class="dot">3</span><div><div class="step-t">Add a card</div><div class="step-s">So we can bill your usage once a month.</div></div></li>
-      <li class="step"><span class="dot">4</span><div><div class="step-t">Open the cloud console</div><div class="step-s">It opens by itself when the steps above are done, and we email you.</div></div></li>
-    </ol>
-  </aside>
+  <section class="auth-l"><div class="auth-card" id="card" tabindex="-1"></div></section>
+  <aside class="auth-r" id="side" aria-label="About signing in"></aside>
 </main>
-
 <script src="assets/core.js"></script>
 <script>
 const { $, esc, ic, A } = MTN;
-let tab = 'create';
-const PROV = {
-  google: { label: 'Google', icon: 'google', email: 'adaeze.okafor@gmail.com', name: 'Adaeze Okafor' },
-  github: { label: 'GitHub', icon: 'github', email: 'adaeze@users.noreply.github.com', name: 'Adaeze Okafor' },
-  microsoft: { label: 'Microsoft', icon: 'windows', email: 'adaeze.okafor@outlook.com', name: 'Adaeze Okafor' },
-  passkey: { label: 'passkey', email: 'adaeze.okafor@gmail.com', name: '' },
-  sso: { label: 'company sign-in', email: 'adaeze@korafreight.ng', name: '' },
-};
+let mode = 'root';        // which kind of sign-in: root or iam
+let view = 'signin';      // signin | signup | confirm | enroll | recovery | mfa | change
+let mfaTab = 'app';       // second step tab: app | passkey | recovery
+let enrolKind = 'app';    // set-up tab: app | passkey
+let codes = null;         // recovery codes, shown once
+const hashTid = (location.hash.match(/(?:t|iam)=([\w-]+)/) || [])[1] || '';
+if (hashTid) mode = 'iam';
+
+let codesShown = false;
+const H1 = (t) => `<h1>${t}</h1>`;
+const TID = (a) => String(a.tid).replace(/(\d{4})(?=\d)/g, '$1 ');
+const pending = () => A.pending();
+function syncView() { const p = pending(); if (p) view = p.stage === 'enrolled' ? 'recovery' : p.stage; else if (['confirm', 'enroll', 'recovery', 'mfa', 'change'].includes(view)) view = 'signin'; }
+const stepsHtml = (on) => ['Create the root user', 'Confirm the email', 'Add a second step', 'Choose how you will use MTN Cloud'].map((t, i) => `<li class="step ${on === i ? 'on' : ''}"><span class="dot">${i + 1}</span><div><div class="step-t">${t}</div><div class="step-s">${['An email and a strong password.', 'We send a six-digit code to that address.', 'An authenticator app or a passkey. It is compulsory for the root user.', 'As an individual or for a business. You do this inside the portal.'][i]}</div></div></li>`).join('');
+
+const digitsHtml = (d, reveal) => [0, 1, 2].map((i) => { const g = d.slice(i * 4, i * 4 + 4), n = g.length, cls = reveal && n === 4 ? ' reveal' : n === 0 ? ' cover' : ''; return `<span class="grp${cls}" style="--i:${i}" aria-hidden="true">${[0, 1, 2, 3].map((k) => `<span class="d${k < n ? ' on' : ''}">${k < n ? g[k] : '0'}</span>`).join('')}</span>`; }).join('');
+function idCard() {
+  const p = pending(), u = p && MTN.state().users[p.pid], a = u && MTN.state().accounts[u.tenantId];
+  const typed = a ? String(a.tid) : mode === 'iam' ? String(($('#tenant') && $('#tenant').value) || hashTid).replace(/\D/g, '').slice(0, 12) : '';
+  const cap = a ? `You are signing in to <b>${esc((a.business && a.business.company) || a.name || a.alias || 'your tenant')}</b>.` : mode === 'iam' ? 'Type the Tenant ID your administrator gave you. It prints here as you type.' : 'Root users sign in with an email. Your Tenant ID is revealed once you are in.';
+  return `<div class="idcard"><div class="hd"><span>Tenant ID</span><span class="brand-mark">MTN</span></div><div class="digits" id="digits" role="img" aria-label="${a ? 'Tenant ID ' + TID(a) : 'Tenant ID, not shown yet'}">${digitsHtml(typed, !!a)}</div><p class="cap" id="idcap">${cap}</p></div>`;
+}
+function side() {
+  const el = $('#side');
+  if (view === 'signup' || ['confirm', 'enroll', 'recovery'].includes(view)) { const on = { signup: 0, confirm: 1, enroll: 2, recovery: 2 }[view]; el.innerHTML = `<h2>Create a tenant in four steps</h2><ol class="stepper">${stepsHtml(on)}</ol>`; return; }
+  el.innerHTML = idCard() + `<div class="compare">
+    <div><b>Root user</b><span>Created the tenant. Signs in with an email and a password, and always passes a second step. Sets things up, then hands daily work to IAM users.</span></div>
+    <div><b>IAM user</b><span>Added by the root user or an administrator. Signs in with the Tenant ID, a user name and a password. The same user name can exist in other tenants.</span></div></div>`;
+}
+document.addEventListener('change', (e) => { if (e.target.id !== 'sampleSel' || !e.target.value) return; const [k, t, u] = e.target.value.split('|'); MTN.A.demoRestore(t, k === 'i' ? u : ''); if (k === 'r') { mode = 'root'; render(); $('#email').value = t; } else { mode = 'iam'; render(); $('#tenant').value = t; $('#username').value = u; } $('#pw').value = MTN.DEMO_PW; $('#pw').focus(); });
+document.addEventListener('input', (e) => { if (e.target.id === 'tenant' && !pending()) { const d = $('#digits'); if (d) d.innerHTML = digitsHtml(String(e.target.value).replace(/\D/g, '').slice(0, 12), false); } });
+
+function demoBox() {
+  if (!MTN.demoOn()) return '';
+  const S = MTN.state(), tn = (a) => a.alias || a.tid, roots = [], iams = [];
+  Object.values(S.accounts).filter((a) => a.ownerEmail && a.status === 'active').forEach((a) => {
+    const nm = a.alias || a.tid;
+    roots.push(`<option value="r|${esc(a.ownerEmail)}">${esc(a.ownerEmail)} (${esc(nm)})</option>`);
+    (a.members || []).filter((m) => m.username && m.username !== 'root' && m.status === 'active').forEach((m) => {
+      const r = (a.roles || []).find((q) => q.id === m.roleId);
+      iams.push(`<option value="i|${esc(tn(a))}|${esc(m.username)}">${esc(m.name || m.username)}, ${esc(r ? r.name : 'user')} (${esc(nm)}${m.lastSeen ? '' : ', first sign-in'})</option>`);
+    });
+  });
+  return `<div class="demo-box"><label for="sampleSel"><span class="pill p-wa no-dot">Demo</span> Sample profiles</label>
+    <select class="inp" id="sampleSel" data-act="sample"><option value="">Choose a profile to fill the form</option>${roots.length ? `<optgroup label="Root users">${roots.join('')}</optgroup>` : ''}${iams.length ? `<optgroup label="IAM users">${iams.join('')}</optgroup>` : ''}</select>
+    <div class="small">Every sample password is <code>${esc(MTN.DEMO_PW)}</code>.</div></div>`;
+}
+
+function renderSignin() {
+  const root = mode === 'root';
+  return `${H1('Sign in')}<p class="lede">${root ? 'Sign in as the root user of a tenant.' : 'Sign in as an IAM user of a tenant.'}</p>
+    <div class="who" role="group" aria-label="Kind of user"><button data-act="mode" data-v="root" aria-pressed="${root}"><b>Root user</b><span>Owns the tenant. Email and password.</span></button><button data-act="mode" data-v="iam" aria-pressed="${!root}"><b>IAM user</b><span>Added by an administrator. Tenant ID and user name.</span></button></div>
+    <form id="f" class="form" novalidate>
+      ${root ? `<div class="field"><label class="label" for="email">Root user email</label><input class="inp" id="email" name="email" type="email" autocomplete="username" required><div class="err" id="e-email"></div></div>`
+      : `<div class="field"><label class="label" for="tenant">Tenant ID or alias</label><input class="inp tid" id="tenant" name="tenant" value="${esc(hashTid)}" autocomplete="organization" placeholder="12 digits, or an alias like ogun-agro" required><div class="err" id="e-tenant"></div></div>
+         <div class="field"><label class="label" for="username">User name</label><input class="inp" id="username" name="username" autocomplete="username" required><div class="err" id="e-username"></div></div>`}
+      <div class="field"><label class="label" for="pw">Password</label><input class="inp" id="pw" name="pw" type="password" autocomplete="current-password" required><div class="err" id="e-pw"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">Sign in</button>
+    </form>
+    <div class="alt">${root ? `<button class="linkish" data-act="forgot">Forgot your password?</button>` : `<button class="linkish" data-act="sso">Use company sign-in</button>`}<span class="muted small">${root ? '' : 'Forgot your password? Ask your administrator.'}</span></div>
+    <p class="fine">New to MTN Cloud? <button class="linkish" data-act="view" data-v="signup">Create a tenant</button></p>${demoBox()}`;
+}
+
+function renderSignup() {
+  return `${H1('Create a tenant')}<p class="lede">You become its root user. You can add IAM users for your team once you are in.</p>
+    <form id="f" class="form" novalidate>
+      <div class="field"><label class="label" for="email">Root user email</label><input class="inp" id="email" name="email" type="email" autocomplete="email" required><div class="hint">One email belongs to one tenant. Use a different email for each tenant.</div><div class="err" id="e-email"></div></div>
+      <div class="field"><label class="label" for="pw">Password</label><input class="inp" id="pw" name="pw" type="password" autocomplete="new-password" required><div class="hint">At least ${MTN.LIMITS.pwMin} characters, with upper case, lower case and a number.</div><div class="err" id="e-pw"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">Continue</button>
+    </form>
+    <p class="fine">By continuing you agree to the MTN Cloud terms and acknowledge the privacy notice.</p>
+    <p class="fine">Already have a tenant? <button class="linkish" data-act="view" data-v="signin">Sign in</button></p>`;
+}
+
+function renderConfirm() {
+  const p = pending(), u = MTN.state().users[p.pid];
+  return `${H1('Check your email')}<p class="lede">We sent a six-digit code to <b>${esc(u.email)}</b>.</p>
+    <form id="f" class="form" novalidate><div class="field"><label class="label" for="code">Verification code</label><input class="inp tid" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><div class="err" id="e-code"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">Confirm email</button></form>
+    <div class="alt"><button class="linkish" data-act="resend">Send a new code</button><button class="linkish" data-act="cancel">Use another email</button></div>
+    ${MTN.demoOn() && u.verifyCode ? `<div class="demo-box"><span class="pill p-wa no-dot">Demo</span> The code is <code>${esc(u.verifyCode)}</code>.</div>` : ''}`;
+}
+
+function renderEnroll() {
+  const p = pending(), u = MTN.state().users[p.pid], app = enrolKind === 'app', d = app ? A.mfaDraft() : null;
+  const why = u.kind === 'root' ? 'A root user always signs in with a second step.' : 'Your tenant asks every user for a second step.';
+  return `${H1('Add a second step')}<p class="lede">${why} Use an authenticator app or a passkey.</p>
+    <div class="tabs2" role="tablist"><button role="tab" data-act="enrol-tab" data-v="app" aria-selected="${app}">Authenticator app</button><button role="tab" data-act="enrol-tab" data-v="passkey" aria-selected="${!app}">Passkey</button></div>
+    ${app ? `<form id="f" class="form" novalidate>
+      <p class="muted small">Add this key to an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password, then type the six-digit code it shows.</p>
+      <div class="secret" aria-label="Setup key">${esc(d.secret.replace(/(.{4})/g, '$1 ').trim())}</div>
+      <div class="field"><label class="label" for="code">Code from the app</label><input class="inp tid" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><div class="err" id="e-code"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">Turn on</button></form>
+      ${d.demoCode ? `<div class="demo-box"><span class="pill p-wa no-dot">Demo</span> The app would show <code>${esc(d.demoCode)}</code> now.</div>` : ''}`
+    : `<form id="f" class="form" novalidate><p class="muted small">A passkey lives on your phone, laptop or security key and is approved with your fingerprint, face or screen lock.</p>
+      <div class="note note-in small">${ic('info')}<span>Simulated for the demo. A real one asks your device to confirm.</span></div>
+      <div class="field"><label class="label" for="pkname">Name this passkey</label><input class="inp" id="pkname" name="name" value="Passkey on this device"><div class="err" id="e-code"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">Create passkey</button></form>`}`;
+}
+
+function renderRecovery() {
+  const root = MTN.state().users[pending().pid].kind === 'root';
+  return `${H1('Save your recovery codes')}<p class="lede">If you lose your second step, one of these codes lets you in. Each works once. We show them only now.</p>
+    <ul class="codes${codesShown ? ' shown' : ''}" id="codes" aria-label="Recovery codes">${(codes || []).map((c, i) => `<li style="--i:${i}">${esc(c)}</li>`).join('')}</ul>
+    <div class="row wrap" style="margin-top:var(--s3)">${codesShown ? '' : '<button class="btn btn-sm btn-primary" data-act="reveal-codes">Reveal codes</button>'}<button class="btn btn-sm" data-act="copy-codes">Copy</button><button class="btn btn-sm" data-act="dl-codes">Download</button></div>
+    <label class="chk" style="margin-top:var(--s4)"><input type="checkbox" id="saved"><span>I saved these codes somewhere safe.</span></label>
+    <button class="btn btn-primary btn-lg btn-block" style="margin-top:var(--s3)" data-act="finish" ${root ? '' : ''}>Open the portal</button><div class="err" id="e-code"></div>`;
+}
+
+function renderMfa() {
+  const p = pending(), u = MTN.state().users[p.pid], has = (t) => u.mfa.some((d) => d.type === t);
+  if (!has('totp') && mfaTab === 'app') mfaTab = has('passkey') ? 'passkey' : 'recovery';
+  const t = mfaTab;
+  const body = t === 'app' ? `<form id="f" class="form" novalidate><div class="field"><label class="label" for="code">Code from your authenticator app</label><input class="inp tid" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus><div class="err" id="e-code"></div></div><button class="btn btn-primary btn-lg btn-block">Verify</button></form>`
+    : t === 'passkey' ? `<div class="form"><div class="note note-in small">${ic('fingerprint')}<span>Simulated for the demo. A real one asks your device to confirm.</span></div><button class="btn btn-primary btn-lg btn-block" data-act="use-passkey">Use passkey</button><div class="err" id="e-code"></div></div>`
+    : `<form id="f" class="form" novalidate><div class="field"><label class="label" for="rc">Recovery code</label><input class="inp tid" id="rc" name="rc" autocomplete="off" placeholder="xxxxx-xxxxx-xxxxx" required><div class="err" id="e-code"></div></div><button class="btn btn-primary btn-lg btn-block">Verify</button></form>`;
+  const who = u.kind === 'root' ? u.email : `${u.username} in tenant ${esc(S_tid(u))}`;
+  return `${H1('Second step')}<p class="lede">Signing in as <b>${esc(who)}</b>.</p>
+    <div class="tabs2" role="tablist">${has('totp') ? `<button role="tab" data-act="mfa-tab" data-v="app" aria-selected="${t === 'app'}">Authenticator app</button>` : ''}${has('passkey') ? `<button role="tab" data-act="mfa-tab" data-v="passkey" aria-selected="${t === 'passkey'}">Passkey</button>` : ''}${u.kind === 'root' ? `<button role="tab" data-act="mfa-tab" data-v="recovery" aria-selected="${t === 'recovery'}">Recovery code</button>` : ''}</div>
+    ${body}
+    <div class="alt"><button class="linkish" data-act="cancel">Back to sign-in</button>${u.kind === 'root' ? '<button class="linkish" data-act="lost">I lost my second step</button>' : '<span class="muted small">Lost your device? Ask your administrator.</span>'}</div>
+    ${MTN.demoOn() ? `<div class="demo-box"><span class="pill p-wa no-dot">Demo</span> ${has('totp') ? `The app would show <code>${esc(MTN.totpCode(u.mfa.find((d) => d.type === 'totp').secret, Date.now()))}</code> now.` : 'This user has no authenticator app.'}</div>` : ''}`;
+}
+const S_tid = (u) => { const a = MTN.state().accounts[u.tenantId]; return a ? TID(a) : ''; };
+
+function renderChange() {
+  return `${H1('Choose a new password')}<p class="lede">An administrator set your first password. Replace it with one only you know.</p>
+    <form id="f" class="form" novalidate>
+      <div class="field"><label class="label" for="pw">New password</label><input class="inp" id="pw" name="pw" type="password" autocomplete="new-password" required><div class="hint">At least ${MTN.LIMITS.pwMin} characters, with upper case, lower case and a number.</div><div class="err" id="e-pw"></div></div>
+      <div class="field"><label class="label" for="pw2">Type it again</label><input class="inp" id="pw2" name="pw2" type="password" autocomplete="new-password" required><div class="err" id="e-pw2"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">Save and continue</button></form>
+    <div class="alt"><button class="linkish" data-act="cancel">Cancel</button></div>`;
+}
 
 function render() {
   $('#demo').innerHTML = MTN.demoMenu();
+  syncView();
   const s = MTN.state(), u = s.session && s.users[s.session];
-  const create = tab === 'create';
-  $('#card').innerHTML = `
-    ${u ? `<div class="note note-y signed">${ic('user')}<div><b>You are signed in as ${esc(u.email)}</b><div class="row wrap" style="margin-top:8px"><a class="btn btn-sm btn-primary" href="console.html">Continue to the portal</a><button class="btn btn-sm" data-act="signout">Sign out</button></div></div></div>` : ''}
-    <h1>${create ? 'Create your account' : 'Welcome back'}</h1>
-    <p class="muted">${create ? 'Start with an email or an account you already use. You will choose how you use MTN Cloud next.' : 'Sign in to your MTN Cloud portal.'}</p>
-    <div class="seg" role="group" aria-label="Create account or sign in"><button data-act="tab" data-v="create" aria-pressed="${create}">Create account</button><button data-act="tab" data-v="signin" aria-pressed="${!create}">Sign in</button></div>
-    <div class="prov">
-      ${['google', 'github', 'microsoft'].map((k) => `<button class="btn" data-act="prov" data-v="${k}">${ic(PROV[k].icon)}Continue with ${PROV[k].label}</button>`).join('')}
-    </div>
-    <div class="or">or use your email</div>
-    <form id="f" class="stack-s" novalidate>
-      <div class="field"><label class="label" for="email">Email</label><input class="inp" id="email" name="email" type="email" autocomplete="email" required><div class="err" id="e-email"></div></div>
-      <div class="field"><label class="label" for="pw">Password ${create ? '<span class="opt">at least 8 characters</span>' : ''}</label><input class="inp" id="pw" name="pw" type="password" autocomplete="${create ? 'new-password' : 'current-password'}" required><div class="err" id="e-pw"></div></div>
-      <button class="btn btn-primary btn-lg btn-block">${create ? 'Create account' : 'Sign in'}</button>
-    </form>
-    ${create ? '' : `<div class="alt"><button class="btn btn-sm btn-ghost" data-act="passkey">${ic('fingerprint', 'ic-s')}Use a passkey</button><button class="btn btn-sm btn-ghost" data-act="prov" data-v="sso">${ic('building', 'ic-s')}Company sign-in</button><button class="btn btn-sm btn-ghost" data-act="forgot">${ic('key', 'ic-s')}Forgot your password?</button></div>`}
-    <p class="legal">By continuing you agree to the MTN Cloud terms and acknowledge the privacy notice.</p>
-    ${MTN.demoOn() ? '' : '<!--'}<div class="sample"><span><span class="pill p-wa no-dot">Demo</span> With sample data:</span><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="tobi.adeyemi@gmail.com">Individual</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="bisi.coker@ogunagro.ng">Business</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="kunle.ajayi@deltashield.ng">Business, invoiced</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="funmi.adeyemi@ogunagro.ng">Finance colleague</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="priya.nwosu@gmail.com">Consultant, three tenants</button></div>${MTN.demoOn() ? '' : '-->'}`;
+  const signed = u && !pending() ? `<div class="note note-y" style="margin-bottom:var(--s4)">${ic('user')}<div><b>You are signed in as ${esc(MTN.label(u.pid))}</b><div class="row wrap" style="margin-top:8px"><a class="btn btn-sm btn-primary" href="console.html">Continue to the portal</a><button class="btn btn-sm" data-act="signout">Sign out</button></div></div></div>` : '';
+  const html = { signin: renderSignin, signup: renderSignup, confirm: renderConfirm, enroll: renderEnroll, recovery: renderRecovery, mfa: renderMfa, change: renderChange }[view]();
+  $('#card').innerHTML = signed + html; side();
 }
 MTN.render = render;
 
+const fail = (r, fallback) => { const el = $('#e-' + (r.field || fallback)) || $('#e-' + fallback); if (el) el.textContent = r.error; };
+const go = (r) => { if (r.ok && r.next === 'done') { location.href = 'console.html'; return; } if (r.ok) render(); };
+
 MTN.act = (name, el) => {
-  if (name === 'tab') { tab = el.dataset.v; render(); return; }
-  if (name === 'prov') providerModal(el.dataset.v);
-  if (name === 'passkey') passkeySignIn();
-  if (name === 'forgot') forgotModal();
+  const v = el.dataset.v;
+  if (name === 'mode') { mode = v; history.replaceState(null, '', 'index.html'); render(); }
+  else if (name === 'view') { view = v; render(); }
+  else if (name === 'cancel') { A.cancelPending(); view = 'signin'; mode = 'root'; codes = null; codesShown = false; render(); }
+  else if (name === 'forgot') forgotModal();
+  else if (name === 'sso') ssoModal();
+  else if (name === 'lost') lostModal();
+  else if (name === 'resend') { const p = pending(); A.sendConfirm(p.pid); render(); MTN.toast('We sent a new code', 'Check your email', 'mail'); }
+  else if (name === 'enrol-tab') { enrolKind = v; render(); }
+  else if (name === 'mfa-tab') { mfaTab = v; render(); }
+  else if (name === 'use-passkey') { const r = A.verifyMfa({ passkey: true }); if (r.ok) location.href = 'console.html'; else fail(r, 'code'); }
+  else if (name === 'reveal-codes') { codesShown = true; const ul = $('#codes'); ul.classList.add('reveal'); el.remove(); setTimeout(() => { ul.classList.remove('reveal'); ul.classList.add('shown'); }, 900); }
+  else if (name === 'copy-codes') { try { navigator.clipboard.writeText((codes || []).join('\n')); MTN.toast('Copied', 'Keep them somewhere safe', 'check'); } catch (e) { /* no clipboard */ } }
+  else if (name === 'dl-codes') { const a = document.createElement('a'); a.href = 'data:text/plain,' + encodeURIComponent('MTN Cloud recovery codes\n' + (codes || []).join('\n')); a.download = 'mtn-cloud-recovery-codes.txt'; a.click(); }
+  else if (name === 'finish') { if (!$('#saved') || !$('#saved').checked) { $('#e-code').textContent = 'Confirm that you saved the codes first.'; return; } const r = A.finishEnrol(); if (r.ok) location.href = 'console.html'; else fail(r, 'code'); }
+  else if (name === 'fill-root') { mode = 'root'; render(); $('#email').value = v; $('#pw').value = MTN.DEMO_PW; $('#pw').focus(); }
+  else if (name === 'fill-iam') { mode = 'iam'; render(); $('#tenant').value = el.dataset.t; $('#username').value = el.dataset.u; $('#pw').value = MTN.DEMO_PW; $('#pw').focus(); }
 };
 
-// Forgotten password: a code by email, then a new password. The first answer is the same whether or not the email has an account.
-function forgotModal() {
-  MTN.modal('Reset your password', `<div class="stack-s"><div class="field"><label class="label" for="fe">Email</label><input class="inp" id="fe" name="email" type="email" value="${esc(($('#email') || {}).value || '')}"></div><button type="button" class="btn btn-sm" data-act="forgot-send">Email me a code</button><div class="small muted" id="fmsg"></div><div class="field"><label class="label" for="fc">Code from the email</label><input class="inp code" id="fc" name="code" inputmode="numeric" maxlength="6"></div><div class="field"><label class="label" for="fp">New password <span class="opt">at least 8 characters</span></label><input class="inp" id="fp" name="pw" type="password" autocomplete="new-password"></div><div class="err" id="ferr"></div></div>`,
-    { submitLabel: 'Set new password', onSubmit: (fd) => { const r = A.resetPassword(fd.get('email'), fd.get('code'), fd.get('pw')); if (!r.ok) { $('#ferr').textContent = r.error; return false; } location.href = 'console.html'; } });
-}
-document.addEventListener('click', (e) => { if (e.target.closest('[data-act="forgot-send"]')) { const r = A.requestReset($('#fe').value); $('#fmsg').innerHTML = esc(r.message) + (MTN.demoOn() ? ' <button type="button" class="btn btn-sm btn-ghost" data-act="open-messages">Demo: open the email</button>' : ''); } });
-
-// A passkey signs in an existing account. The person gives their email first, then approves on their device.
-function passkeySignIn() {
-  const email = ($('#email').value || '').trim().toLowerCase(), err = $('#e-email');
-  err.textContent = '';
-  if (!email) { err.textContent = 'Enter your email first, then use your passkey.'; $('#email').focus(); return; }
-  if (!MTN.state().users[email]) { err.textContent = 'No account uses this email. A passkey can only sign in to an existing account.'; return; }
-  MTN.modal('Use your passkey', `<div class="stack-s"><div class="note note-in small">${ic('fingerprint')}<span>Simulated for the demo. A real one would ask for your fingerprint, face or screen lock on this device.</span></div><p class="muted small">Signing in as <b>${esc(email)}</b></p><div class="err" id="pk-err"></div></div>`,
-    { submitLabel: 'Approve', onSubmit: () => { const r = A.provider('passkey', email, ''); if (!r.ok) { $('#pk-err').textContent = r.needsLink ? 'No passkey is set up for this account. Sign in another way, then add a passkey under Identity Center, Sign-in and security.' : r.error; return false; } location.href = 'console.html'; } });
-}
-
-function providerModal(kind) {
-  const p = PROV[kind];
-  const title = kind === 'passkey' ? 'Use your passkey' : kind === 'sso' ? 'Sign in with your company' : `Continue with ${p.label}`;
-  MTN.modal(title, `<div class="stack-s"><div class="note note-in small">${ic('info')}<span>This is a simulated sign-in for the demo. A real one would open ${kind === 'passkey' ? 'your device prompt' : kind === 'sso' ? 'your company login page' : `the ${p.label} account chooser`}.</span></div>
-    <div class="field"><label class="label" for="pe">${kind === 'sso' ? 'Work email' : 'Email'}</label><input class="inp" id="pe" name="email" type="email" value="${esc(p.email)}" required><div class="err" id="pe-err"></div></div>
-    <label class="chk small"><input type="checkbox" name="verified" checked> Simulate: ${esc(p.label)} says this email is verified</label></div>`,
-    { submitLabel: 'Continue', onSubmit: (fd) => {
-      const r = A.provider(kind === 'passkey' ? 'passkey' : kind, fd.get('email'), p.name, !!fd.get('verified'));
-      if (!r.ok) { $('#pe-err').textContent = r.error; return false; }
-      location.href = 'console.html';
-    } });
-}
-
 document.addEventListener('submit', (e) => {
-  if (e.target.id !== 'f') return;
-  e.preventDefault();
-  const fd = new FormData(e.target), email = fd.get('email'), pw = fd.get('pw');
-  $('#e-email').textContent = ''; $('#e-pw').textContent = '';
-  const r = tab === 'create' ? A.signUp(email, pw) : A.signIn(email, pw);
-  if (r.ok) { location.href = 'console.html'; return; }
-  // An existing email means the person meant to sign in, and an unknown one means create: switch tabs and keep what they typed.
-  if (r.exists || r.missing) { tab = r.exists ? 'signin' : 'create'; render(); $('#email').value = email; $('#pw').value = pw; }
-  $('#e-' + (r.field === 'pw' ? 'pw' : 'email')).textContent = r.error;
+  if (e.target.id !== 'f') return; e.preventDefault();
+  const fd = new FormData(e.target); $('#card').querySelectorAll('.err').forEach((x) => { x.textContent = ''; });
+  if (view === 'signin') { const r = mode === 'root' ? A.signInRoot(fd.get('email'), fd.get('pw')) : A.signInIam(fd.get('tenant'), fd.get('username'), fd.get('pw')); if (!r.ok) return fail(r, 'pw'); go(r); }
+  else if (view === 'signup') { const r = A.signUp(fd.get('email'), fd.get('pw')); if (!r.ok) { if (r.exists) { view = 'signin'; mode = 'root'; render(); $('#email').value = fd.get('email'); $('#e-email').textContent = r.error; return; } return fail(r, 'email'); } go(r); }
+  else if (view === 'confirm') { const r = A.confirmCode(fd.get('code')); if (!r.ok) return fail(r, 'code'); go(r); }
+  else if (view === 'enroll') {
+    const app = enrolKind === 'app', r = A.mfaAdd(app ? 'totp' : 'passkey', fd.get('code'), app ? '' : fd.get('name')); if (!r.ok) return fail(r, 'code');
+    if (r.recovery) { codes = r.recovery; codesShown = false; render(); } else { const f = A.finishEnrol(); if (f.ok) location.href = 'console.html'; }
+  }
+  else if (view === 'mfa') { const r = mfaTab === 'recovery' ? A.verifyMfa({ recovery: fd.get('rc') }) : A.verifyMfa({ code: fd.get('code') }); if (!r.ok) { if (r.locked) { view = 'signin'; render(); } return fail(r, 'code'); } location.href = 'console.html'; }
+  else if (view === 'change') { if (fd.get('pw') !== fd.get('pw2')) { $('#e-pw2').textContent = 'The two passwords are not the same.'; return; } const r = A.changePassword(fd.get('pw')); if (!r.ok) return fail(r, 'pw'); go(r); }
 });
 
-// A confirmation link from the email lands here with #confirm=<token>.
-const conf = (location.hash.match(/confirm=([\w-]+)/) || [])[1];
-if (conf) { const r = A.confirmEmail(conf); history.replaceState(null, '', 'index.html'); MTN.toast(r.ok ? 'Email confirmed' : 'Link not valid', r.ok ? 'You can now join your team and open the cloud console' : r.error, r.ok ? 'check' : 'info'); if (r.ok && MTN.state().session) setTimeout(() => { location.href = 'console.html'; }, 900); }
+// Forgotten root password: a code by email, then a new password. The first answer is the same whether or not the email has a tenant.
+function forgotModal() {
+  MTN.modal('Reset the root password', `<div class="stack-s"><p class="muted small">Only root users reset by email. IAM users ask an administrator.</p><div class="field"><label class="label" for="fe">Root user email</label><input class="inp" id="fe" name="email" type="email" value="${esc(($('#email') || {}).value || '')}"></div><button type="button" class="btn btn-sm" data-act="forgot-send">Send a code</button><div class="small muted" id="fmsg" aria-live="polite"></div>
+    <div class="field"><label class="label" for="fc">Code</label><input class="inp tid" id="fc" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+    <div class="field"><label class="label" for="fp">New password</label><input class="inp" id="fp" name="pw" type="password" autocomplete="new-password"></div><div class="err" id="ferr"></div></div>`,
+    { submitLabel: 'Set new password', onSubmit: (fd) => { const r = A.resetPassword(fd.get('email'), fd.get('code'), fd.get('pw')); if (!r.ok) { $('#ferr').textContent = r.error; return false; } MTN.toast('Password changed', 'Sign in with the new one. You will still be asked for your second step.', 'check'); view = 'signin'; mode = 'root'; render(); } });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-act="forgot-send"]')) { const em = $('#fe').value, r = A.requestReset(em), u = MTN.state().users[String(em).trim().toLowerCase()]; $('#fmsg').innerHTML = esc(r.message) + (MTN.demoOn() && u && u.reset ? ` <span class="pill p-wa no-dot">Demo</span> code <code>${esc(u.reset.code)}</code>` : ''); } });
+
+function lostModal() {
+  MTN.modal('Recover a lost second step', `<div class="stack-s"><p class="muted small">Support confirms who you are before they remove the old second step. This can take up to two working days.</p><div class="note note-wa small">${ic('info')}<span>Design only in this demo. Nothing is removed.</span></div><div class="field"><label class="label" for="le">Root user email</label><input class="inp" id="le" name="email" type="email"></div></div>`,
+    { submitLabel: 'Ask support', onSubmit: (fd) => { const r = A.requestMfaRecovery(fd.get('email')); MTN.toast('Request sent', r.message, 'mail'); } });
+}
+
+// Company sign-in for a tenant that connected its directory. Simulated: the directory vouches for the work email.
+function ssoModal() {
+  MTN.modal('Company sign-in', `<div class="stack-s"><div class="note note-in small">${ic('info')}<span>Simulated for the demo. A real one opens your company login page.</span></div>
+    <div class="field"><label class="label" for="st">Tenant ID or alias</label><input class="inp tid" id="st" name="tenant" value="${esc(($('#tenant') || {}).value || '')}"></div>
+    <div class="field"><label class="label" for="se">Work email</label><input class="inp" id="se" name="email" type="email"></div><div class="err" id="serr"></div></div>`,
+    { submitLabel: 'Continue', onSubmit: (fd) => { const r = A.signInSso(fd.get('tenant'), fd.get('email')); if (!r.ok) { $('#serr').textContent = r.error; return false; } go(r); } });
+}
+
 render();
 </script>
 </body>

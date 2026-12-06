@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-13T16:22:49.953Z",
+  "at": "2026-12-06T10:47:19.251Z",
   "steps": [
     {
       "name": "(a) Staff sign-in with a wrong then right code lands on the launcher",
@@ -104,14 +104,32 @@
       "detail": "Separation of duties: Kemi Shittu would hold both sides of \"Reviewing business signups and deciding finance requests\"."
     },
     {
-      "name": "(g) After sign-up: \"Confirm your email\" banner",
+      "name": "(g) After sign-up nobody is signed in yet and the email code is asked for",
       "ok": true,
-      "detail": ""
+      "detail": "confirm"
     },
     {
-      "name": "(g) The confirmation link confirms the email",
+      "name": "(g) A wrong email code is refused",
       "ok": true,
-      "detail": ""
+      "detail": "That code is not right."
+    },
+    {
+      "name": "(g) The right code leads to the compulsory second step, still not signed in",
+      "ok": true,
+      "detail": "enroll"
+    },
+    {
+      "name": "(g) Recovery codes are shown once before the portal opens",
+      "ok": true,
+      "detail": {
+        "session": null,
+        "codes": 8
+      }
+    },
+    {
+      "name": "(g) Saving the codes opens the portal as the root user",
+      "ok": true,
+      "detail": "file:///Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/Cloud-2.0-Reference-/console.html"
     },
     {
       "name": "(g) Individual verified, card added, console opens (status active)",
@@ -134,12 +152,42 @@
       }
     },
     {
-      "name": "(h) Invitation is created as invited (not active)",
+      "name": "(g2) Root sign-in with the right password still asks for a second step",
       "ok": true,
-      "detail": "invited"
+      "detail": ""
     },
     {
-      "name": "(h) Kunle changes a member's role",
+      "name": "(g2) The right code opens the portal, with no tenant chooser",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(g2) The sign-in address pre-fills the tenant",
+      "ok": true,
+      "detail": "ogun-agro"
+    },
+    {
+      "name": "(g2) An IAM user with a first-time password must choose a new one",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(g2) After the change the IAM user lands in the portal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(g2) An IAM user without the people right cannot create users",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(h) A created user must change the first-time password",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "(h) Kunle changes a user's role",
       "ok": true,
       "detail": ""
     },
@@ -171,7 +219,8 @@
         "out": [
           "svc:ok",
           "noc:ok",
-          "comms:ok"
+          "comms:ok",
+          "head:ok"
         ],
         "checks": false
       }
@@ -187,7 +236,7 @@
       "detail": ""
     },
     {
-      "name": "(j) A wrong email is refused with a message",
+      "name": "(j) A wrong root email or password is refused with one message",
       "ok": true,
       "detail": ""
     },

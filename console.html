@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MTN Cloud portal</title>
 <meta name="description" content="Your MTN Cloud account: verification, billing, budget and messages.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/figtree-400_800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/mtn.css">
 <style>
@@ -30,6 +29,7 @@ details.demo { margin-top: 12px; font-size: 13.5px; color: var(--tx-2); } detail
 </style>
 </head>
 <body>
+<a class="skip" href="#page">Skip to the page</a>
 <header class="topbar" id="top"></header>
 <div class="shell">
   <aside class="side"><nav class="nav" id="nav" aria-label="Portal"></nav></aside>
@@ -60,10 +60,10 @@ function topbar(a) {
   return `<a class="brand" href="#/home"><span class="brand-mark">MTN</span><span>Cloud <small>Portal</small></span></a>
   ${Acc.switcher(a)}
   <div class="top-r">
-    <button class="iconbtn" data-act="open-messages" aria-label="Messages">${ic('bell')}<span class="badge" ${n ? '' : 'hidden'}>${n}</span></button>
+    <button class="iconbtn" data-act="open-messages" aria-label="Messages${n ? ', ' + n + ' unread' : ''}">${ic('bell')}<span class="badge" ${n ? '' : 'hidden'}>${n}</span></button>
     ${MTN.demoMenu()}
-    <div class="menu-wrap"><button class="iconbtn" data-act="acct-toggle" aria-haspopup="menu" aria-label="Account menu"><span class="avatar">${esc(MTN.initials(w.name || w.email))}</span></button>
-      <div class="menu" id="acct-menu" hidden><div class="m-h">${esc(w.email)}</div><a href="#/identity">${ic('users', 'ic-s')}Identity Center</a><hr><button data-act="signout">${ic('out', 'ic-s')}Sign out</button></div></div>
+    <div class="menu-wrap"><button class="iconbtn" data-act="acct-toggle" aria-haspopup="menu" aria-label="${esc(MTN.initials(w.name || w.label))}, account menu"><span class="avatar">${esc(MTN.initials(w.name || w.label))}</span></button>
+      <div class="menu" id="acct-menu" hidden><div class="m-h">${esc(w.label)}</div><a href="#/identity">${ic('users', 'ic-s')}Identity Center</a><hr><button data-act="signout">${ic('out', 'ic-s')}Sign out</button></div></div>
   </div>`;
 }
 function nav(a) {
@@ -217,11 +217,10 @@ function overview(a) {
     : `<section class="card card-b"><div class="note note-in">${ic('lock')}<div><b>The cloud console is not part of your role</b>Your role in ${esc(MTN.tname(a))} is ${esc(role ? role.name : '')}, which covers the portal only. Ask an Owner or Administrator if you need the console.</div></div></section>`;
   const susp = a.suspension ? `<div class="note note-er" style="margin-bottom:16px">${ic('lock')}<div><b>Your account is suspended</b>${esc(a.suspension.reason)}. New deployments are blocked until MTN Cloud support restores it.</div></div>` : '';
   return susp + head(`Hello, ${esc(first(MTN.who().name || a.name))}`, bv ? `You are in ${esc(MTN.tname(a))}. This is where you manage billing, budget and messages.` : `You are in ${esc(MTN.tname(a))}.`) +
-    `<div class="stack">${consolePanel2}${Onb.homeCard(a)}
-    ${bv ? `<div class="grid3">
-      <section class="card card-b"><div class="stat-l">Budget this month</div><div class="big">${naira(used)}</div><div class="small muted" style="margin:4px 0 12px">of ${naira(t.budget)}</div><div class="meter ${pct >= 100 ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div><div style="margin-top:14px"><a class="btn btn-sm" href="#/billing/budget">${MTN.can('budget.request', a) ? 'Request more budget' : 'See your budget'}</a></div></section>
+    `<div class="stack"><div class="hero2"><div class="stack">${consolePanel2}${Onb.homeCard(a)}</div>${MTN.idCard(a, { foot: `<span>${a.alias ? 'Alias <b>' + esc(a.alias) + '</b>' : 'Share it with your team'}</span><button class="btn btn-sm btn-primary" data-act="copy" data-v="${esc(a.tid)}">Copy ID</button>` })}</div>
+    ${bv ? `<div class="grid2">
+      ${MTN.balCard(t, used, `<a class="btn btn-sm btn-primary" href="#/billing/budget">${MTN.can('budget.request', a) ? 'Request more budget' : 'See your budget'}</a>`)}
       ${FEATURES.wallet ? `<section class="card card-b"><div class="stat-l">Wallet</div><div class="big">${naira(a.billing.wallet.balance)}</div><div class="small muted" style="margin:4px 0 12px">available</div>${MTN.can('billing.pay', a) ? '<button class="btn btn-sm" data-act="add-funds">Add funds</button>' : ''}</section>` : `<section class="card card-b"><div class="stat-l">Card on file</div><div class="big" style="font-size:22px">${esc(a.billing.card.brand)} ${esc(a.billing.card.last4)}</div><div class="small muted" style="margin:4px 0 12px">billed at the end of the month</div><a class="btn btn-sm" href="#/billing">Manage billing</a></section>`}
-      <section class="card card-b"><div class="stat-l">Account</div><div style="margin-bottom:8px"><span class="pill p-ok">${ic('check', 'ic-s')}Verified</span></div><dl class="kv"><dt>Type</dt><dd>${CLASS_LABEL[a.cls]}</dd><dt>Tenant</dt><dd>${esc(t.id)}</dd></dl></section>
     </div>
     <section class="card"><div class="card-h"><h3>Recent activity</h3></div><div class="card-b">${feed.length ? `<ul class="feed">${feed.map((x) => `<li>${esc(x.text)}<div class="t">${fmtRel(x.at)} by ${esc(x.actor)}</div></li>`).join('')}</ul>` : '<p class="muted small">Nothing yet.</p>'}</div></section>` : ''}</div>`;
 }
@@ -238,7 +237,7 @@ function render() {
   const a = MTN.me();
   const lite = (page) => { $('#top').innerHTML = `<a class="brand" href="#/home"><span class="brand-mark">MTN</span><span>Cloud <small>Portal</small></span></a><div class="top-r">${MTN.demoMenu()}<button class="iconbtn" data-act="signout">${ic('out', 'ic-s')}Sign out</button></div>`; $('#nav').innerHTML = ''; $('#page').innerHTML = page; };
   if (!a) { if (!MTN.who()) { location.href = 'index.html'; return; } lite(Acc.noTenant()); return; }
-  if (MTN.state().pick) { lite(Acc.chooser()); return; }
+  if (!MTN.A.ready()) { location.href = 'index.html'; return; }
   if (MTN.locked(a)) { $('#top').innerHTML = topbar(a); $('#nav').innerHTML = ''; $('#page').innerHTML = Acc.banner() + Acc.locked(a); return; }
   if (route() === 'budget') { location.replace('#/billing/budget'); return; }
   if (route() === 'account') { location.replace('#/identity/' + (parts()[1] === 'people' ? 'users' : parts()[1] || '')); return; }

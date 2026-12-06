@@ -1,7 +1,7 @@
 {
-  "at": "2026-11-13T16:22:14.179Z",
-  "passed": 52,
-  "total": 52,
+  "at": "2026-12-06T10:46:42.413Z",
+  "passed": 64,
+  "total": 64,
   "results": [
     {
       "id": "A-01",
@@ -67,7 +67,7 @@
       "id": "A-10",
       "name": "Credits cannot exceed the invoice; large credits need a second approver",
       "ok": true,
-      "detail": "{\"big\":{\"ok\":true,\"second\":true},\"over\":\"Credits on INV-202609-1041 cannot add up to more than the invoice. At most ₦0 is left.\",\"self\":\"You asked for this credit, so a different finance approver must decide.\"}"
+      "detail": "{\"big\":{\"ok\":true,\"second\":true},\"over\":\"Credits on INV-202610-1041 cannot add up to more than the invoice. At most ₦0 is left.\",\"self\":\"You asked for this credit, so a different finance approver must decide.\"}"
     },
     {
       "id": "A-10b",
@@ -115,7 +115,7 @@
       "id": "A-17",
       "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
       "ok": true,
-      "detail": "{\"now\":\"Too many wrong codes. Try again after 13 Nov 2026, 17:37.\",\"mfa\":true}"
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 6 Dec 2026, 12:01.\",\"mfa\":true}"
     },
     {
       "id": "A-18",
@@ -145,23 +145,23 @@
       "id": "A-22",
       "name": "Packages are not re-created on reload; a saved change persists",
       "ok": true,
-      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftitd\"]"
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftmxq\"]"
     },
     {
       "id": "B-01",
-      "name": "An invited address joins only after confirming the email and accepting",
+      "name": "Signing up with a colleague's email gives no access to their tenant",
       "ok": true,
-      "detail": "{\"before\":\"invited\",\"acc\":\"Confirm your email first. We sent you a link.\"}"
+      "detail": "{\"mid\":null,\"stage\":\"confirm\"}"
     },
     {
       "id": "B-02",
-      "name": "A provider cannot sign in to someone else's account",
+      "name": "No sign-in by provider, and a wrong Tenant ID looks like a wrong password",
       "ok": true,
-      "detail": "{\"r\":\"An account with this email already signs in another way (google). Sign in that way first, then link github under Identity Center, Sign-in and security.\",\"un\":\"microsoft did not confirm this email address, so we cannot use it to sign you in.\"}"
+      "detail": "{\"e\":\"The Tenant ID, user name or password is not right.\"}"
     },
     {
       "id": "B-03",
-      "name": "Members never see codes or another tenant's mail",
+      "name": "Users never see codes or another tenant's mail",
       "ok": true,
       "detail": "{\"sawCode\":false,\"sawOther\":false}"
     },
@@ -185,9 +185,9 @@
     },
     {
       "id": "B-07",
-      "name": "Password guessing locks; recovery works",
+      "name": "Wrong passwords never lock sign-in; a reset never skips the second step",
       "ok": true,
-      "detail": "{\"right\":\"Too many wrong passwords. Try again after 13 Nov 2026, 17:37, or reset your password.\"}"
+      "detail": "{\"again\":{\"ok\":true,\"next\":\"mfa\"}}"
     },
     {
       "id": "B-08",
@@ -205,7 +205,7 @@
       "id": "B-10",
       "name": "Month-end bills the closed month",
       "ok": true,
-      "detail": "\"Tobi Adeyemi is already billed for October 2026.\""
+      "detail": "\"Tobi Adeyemi is already billed for November 2026.\""
     },
     {
       "id": "B-11",
@@ -221,9 +221,9 @@
     },
     {
       "id": "B-13",
-      "name": "A tenant can have two Owners and hand over",
+      "name": "A tenant has one root user, who cannot be removed or demoted",
       "ok": true,
-      "detail": "{\"mk\":{\"ok\":true},\"down\":{\"ok\":true}}"
+      "detail": "{\"rm\":\"A tenant always keeps at least one Owner, and only an Owner can remove another Owner.\",\"ch\":\"The Owner role cannot be changed here.\"}"
     },
     {
       "id": "B-15",
@@ -241,7 +241,7 @@
       "id": "B-18",
       "name": "Invoice numbers come from one sequence",
       "ok": true,
-      "detail": "[\"INV-202611-100001\",\"INV-202611-100002\"]"
+      "detail": "[\"INV-202612-100001\",\"INV-202612-100002\"]"
     },
     {
       "id": "C-01",
@@ -302,6 +302,78 @@
       "name": "Insights exports are logged",
       "ok": true,
       "detail": "{\"ok\":true}"
+    },
+    {
+      "id": "E-01",
+      "name": "Nobody is signed in until the email is confirmed and a second step is set up",
+      "ok": true,
+      "detail": "{\"st1\":\"confirm\",\"st2\":\"enroll\",\"st3\":\"recovery\"}"
+    },
+    {
+      "id": "E-02",
+      "name": "A root user always passes a second step, with three ways to give it",
+      "ok": true,
+      "detail": "{\"r\":{\"ok\":true,\"next\":\"mfa\"},\"rc\":8}"
+    },
+    {
+      "id": "E-03",
+      "name": "A recovery code works once",
+      "ok": true,
+      "detail": "{\"left\":7}"
+    },
+    {
+      "id": "E-04",
+      "name": "A root email belongs to one tenant",
+      "ok": true,
+      "detail": "\"This email is already the root user of a tenant. Sign in as the root user, or use a different email address.\""
+    },
+    {
+      "id": "E-05",
+      "name": "The same user name in two tenants is two separate users",
+      "ok": true,
+      "detail": "{\"s1\":\"480000272733/priya.nwosu\",\"s2\":\"480000181822/priya.nwosu\"}"
+    },
+    {
+      "id": "E-06",
+      "name": "An IAM user must change the first-time password before anything else",
+      "ok": true,
+      "detail": "{\"r\":{\"ok\":true,\"next\":\"change\"},\"weak\":\"Use at least 10 characters.\"}"
+    },
+    {
+      "id": "E-07",
+      "name": "An administrator creates a user and can reset the password, but not the root user's",
+      "ok": true,
+      "detail": "{\"c\":true,\"rr\":\"Only a user created in this tenant can be reset here. The root user resets by email.\"}"
+    },
+    {
+      "id": "E-08",
+      "name": "A tenant can require a second step from every IAM user",
+      "ok": true,
+      "detail": "{\"r\":{\"ok\":true,\"next\":\"enroll\"},\"again\":{\"ok\":true,\"next\":\"mfa\"}}"
+    },
+    {
+      "id": "E-09",
+      "name": "A root user keeps at least one second step; removing a user frees the name",
+      "ok": true,
+      "detail": "{\"rm\":\"A root user must keep at least one second step. Add another device first.\"}"
+    },
+    {
+      "id": "E-10",
+      "name": "Passwords need length, mixed case and a number",
+      "ok": true,
+      "detail": "{\"a\":\"Use at least 10 characters.\",\"b\":\"Use upper case letters, lower case letters and a number.\"}"
+    },
+    {
+      "id": "E-11",
+      "name": "Company sign-in reaches only a user whose contact email matches, in a tenant with a directory",
+      "ok": true,
+      "detail": "{\"none\":\"This tenant has not connected a company sign-in.\",\"pw\":\"This tenant needs company sign-in. Use the company sign-in button instead.\"}"
+    },
+    {
+      "id": "E-12",
+      "name": "Old data moves into the new model: roots, IAM users and Tenant IDs",
+      "ok": true,
+      "detail": "{\"schema\":true,\"tids\":true,\"signedOut\":true,\"root\":true,\"iam\":true,\"oldGone\":true,\"contact\":true,\"amaka\":true,\"priya\":true,\"mUsers\":true,\"noKnownPassword\":true,\"resetWorks\":true,\"rootNeedsSetup\":true,\"iamNeedsAdminReset\":true,\"safeTwice\":true}"
     },
     {
       "id": "D-1",

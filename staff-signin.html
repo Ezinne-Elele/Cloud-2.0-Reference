@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MTN staff sign-in</title>
 <meta name="description" content="One sign-in for MTN Cloud staff: Customers, Verification, Billing, the support desk and the other back-office apps.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/figtree-400_800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/mtn.css">
 <style>
@@ -15,8 +14,11 @@
 .auth-r { background: var(--ink); color: #fff; padding: 56px 52px; display: flex; flex-direction: column; justify-content: center; }
 .auth-r h2 { font-size: 22px; margin-bottom: 26px; max-width: 20ch; }
 .auth-r .stepper .step::before { background: #2A3346; } .auth-r .dot { background: transparent; border-color: #3A455C; color: #AEB6C6; } .auth-r .step-t { color: #fff; } .auth-r .step-s { color: #AEB6C6; } .auth-r .step { padding-bottom: 26px; }
-.sample { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--tx-3); }
-.sample .btn { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; }
+.sample { display: grid; gap: 6px; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--tx-3); }
+.idcard + p { margin-top: 20px; }
+.sample label { font-weight: 600; color: var(--tx); }
+.sample .row { display: flex; gap: 8px; }
+.sample select { flex: 1; min-width: 0; font-size: 14px; }
 @media (max-width: 900px) { .auth { grid-template-columns: 1fr; } .auth-r { padding: 36px 24px; } }
 </style>
 </head>
@@ -25,13 +27,9 @@
 <main class="auth">
   <section class="auth-l"><div class="auth-card" id="card"></div></section>
   <aside class="auth-r" aria-label="What this sign-in gives you">
-    <h2>One sign-in for everything MTN staff use</h2>
-    <ol class="stepper">
-      <li class="step"><span class="dot">1</span><div><div class="step-t">Your MTN account and a second step</div><div class="step-s">Staff exist only in the MTN directory. No personal Google, GitHub or Microsoft accounts.</div></div></li>
-      <li class="step"><span class="dot">2</span><div><div class="step-t">Your directory groups become your roles</div><div class="step-s">Risk, finance, support and the rest. Moving team changes your access by itself.</div></div></li>
-      <li class="step"><span class="dot">3</span><div><div class="step-t">One session opens every back-office app</div><div class="step-s">Customers, Verification, Billing, the support desk and the rest, each assigned to you. Leaving the directory closes all of them at once.</div></div></li>
-      <li class="step"><span class="dot">4</span><div><div class="step-t">Customer tenants stay closed</div><div class="step-s">Staff reach a customer's cloud only when that customer approves, for a limited time, and it is logged.</div></div></li>
-    </ol>
+    <div class="idcard"><div class="hd"><span>Staff session</span><span class="brand-mark">MTN</span></div><div class="amt">One sign-in</div>
+      <div class="rows"><div><span>Account</span><b style="font-size:14px">MTN directory only</b></div><div><span>Second step</span><b style="font-size:14px">Every time</b></div><div><span>Roles</span><b style="font-size:14px">From your groups</b></div><div><span>Apps</span><b style="font-size:14px">One session, all yours</b></div><div><span>Customer tenants</span><b style="font-size:14px">Closed until approved</b></div></div></div>
+    <p class="cap" style="color:#AEB6C6;max-width:46ch">Staff exist only in the MTN directory, so no personal Google, GitHub or Microsoft accounts. Moving team changes your access by itself, and leaving the directory closes every app. Staff reach a customer's cloud only when that customer approves, for a limited time, and it is logged.</p>
   </aside>
 </main>
 <script src="assets/core.js"></script>
@@ -48,7 +46,7 @@ function render() {
     : `<h1>Second step</h1><p class="muted">Signing in as <b>${esc(email)}</b>. Enter the 6 digit code from your authenticator app.</p>
     <form id="f2" class="stack-s" style="margin-top:22px" novalidate><div class="note note-in small">${ic('info')}<span>Demo: your authenticator shows <b class="mono">${esc(demoCode)}</b>.</span></div><div class="field"><label class="label" for="cd">Code</label><input class="inp code" id="cd" name="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><div class="err" id="e2">${esc(msg)}</div></div><div class="row wrap"><button class="btn btn-primary">Verify and sign in</button><button type="button" class="btn btn-ghost" data-act="fill">Fill the code</button><button type="button" class="btn btn-ghost" data-act="pk">${ic('fingerprint', 'ic-s')}Use a passkey</button><button type="button" class="btn btn-ghost" data-act="back">Start again</button></div></form>`}
   <p class="legal" style="margin-top:22px;font-size:13px;color:var(--tx-3)">Staff access is monitored and logged. Customers sign in at <a href="index.html">the customer sign-in</a>.</p>
-  ${MTN.demoOn() ? `<div class="sample"><span><span class="pill p-wa no-dot">Demo</span> Sign in as sample staff (skips the second step):</span>${people.map((x) => `<button class="btn btn-sm btn-ghost" data-act="demo" data-email="${esc(x.email)}">${esc(x.name.split(' ')[0])}, ${esc(Staff.allRoles(x).map((r) => d.roles[r].name.split(' ')[0]).join('/'))}</button>`).join('')}</div>` : ''}`;
+  ${MTN.demoOn() && step === 'start' ? `<div class="sample"><label for="sampleSel"><span class="pill p-wa no-dot">Demo</span> Sample profiles</label><div class="row"><select class="inp" id="sampleSel"><option value="">Choose a staff profile</option>${people.map((x) => `<option value="${esc(x.email)}">${esc(x.name)}, ${esc(Staff.allRoles(x).map((r) => d.roles[r].name).join(' / '))}</option>`).join('')}</select><button type="button" class="btn btn-sm" data-act="demo">Sign in</button></div><span class="small">Skips the second step.</span></div>` : ''}`;
 }
 MTN.render = render;
 document.addEventListener('submit', (e) => {
@@ -62,7 +60,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'pk') MTN.modal('Use your passkey', `<div class="note note-in small">${ic('fingerprint')}<span>Simulated for the demo. A real one asks for your fingerprint, face or screen lock on this device.</span></div>`, { submitLabel: 'Approve', onSubmit: () => { const r = Staff.verify(demoCode); if (r.ok) location.href = Staff.homeFor(Staff.me()); } });
   else if (a === 'back') { step = 'start'; msg = ''; render(); }
   else if (a === 'so') { Staff.signOut(); render(); }
-  else if (a === 'demo') { Staff.demoAs(el.dataset.email); location.href = Staff.homeFor(Staff.me()); }
+  else if (a === 'demo') { const v = $('#sampleSel').value; if (!v) { $('#sampleSel').focus(); return; } Staff.demoAs(v); location.href = Staff.homeFor(Staff.me()); }
 });
 render();
 </script>

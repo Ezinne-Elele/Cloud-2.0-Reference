@@ -249,7 +249,7 @@
     const ws = (d.watchers || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
     for (const w of ws) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w)) return { ok: false, field: 'watchers', error: `${w} is not an email address.` };
-      if (!a.members.some((m) => m.email === w) && !a.security.externalWatchers) return { ok: false, field: 'watchers', error: `${w} is not in this tenant. An Owner can allow outside watchers under Sign-in and security.` };
+      if (!a.members.some((m) => m.email === w || m.contact === w) && !a.security.externalWatchers) return { ok: false, field: 'watchers', error: `${w} is not in this tenant. An Owner can allow outside watchers under Sign-in and security.` };
     }
     const t = make(a, me, Object.assign({}, d, { watchers: ws, subject: String(d.subject).trim(), desc: String(d.desc).trim() }));
     M.commit(); return { ok: true, t };
@@ -349,7 +349,7 @@
   function addWatcher(t, email) {
     const a = acctOf(t), w = String(email).trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w)) return { ok: false, error: 'Enter an email address.' };
-    if (!a.members.some((m) => m.email === w) && !a.security.externalWatchers) return { ok: false, error: 'That address is not in this tenant. An Owner can allow outside watchers under Sign-in and security.' };
+    if (!a.members.some((m) => m.email === w || m.contact === w) && !a.security.externalWatchers) return { ok: false, error: 'That address is not in this tenant. An Owner can allow outside watchers under Sign-in and security.' };
     if (t.watchers.includes(w)) return { ok: false, error: 'Already following.' };
     t.watchers.push(w); hist(t, 'Added a watcher: ' + w, S().session, '', true); M.commit(); return { ok: true };
   }
@@ -494,26 +494,27 @@
     const s = S(); s.support = { v: 1, skew: 0, speed: 1, paused: false, seq: { t: 4200, inc: 48200, ev: 0 }, tickets: [], events: [], snow: [], staffLog: [], chats: {}, prefs: {}, agentOnline: true, me: 'Grace Akpan' };
     const by = (email) => accts().find((x) => x.ownerEmail === email);
     const o = by('bisi.coker@ogunagro.ng'), d = by('kunle.ajayi@deltashield.ng'), tb = by('tobi.adeyemi@gmail.com');
+    const P = (a, e) => { const m = a.members.find((x) => x.contact === e || x.email === e); return m ? m.email : e; }; // a sample requester is the person's sign-in id in that tenant
     if (!o || !d || !tb) return;
     SEEDING = true; const base = Date.now(), at = (min) => { s.support.skew = -min * 60000 - (Date.now() - base); };
     const raise = (a, email, d2, ago) => { at(ago); const t = make(a, email, d2); return t; };
     // Ogun: an old closed billing question
-    let t = raise(o, 'bisi.coker@ogunagro.ng', { kind: 'business', category: 'Billing and invoicing', priority: 'P4', subject: 'Which card is charged at the end of the month?', desc: 'We added a second card. Which one is charged for the invoice?' }, 9 * 1440);
+    let t = raise(o, P(o, 'bisi.coker@ogunagro.ng'), { kind: 'business', category: 'Billing and invoicing', priority: 'P4', subject: 'Which card is charged at the end of the month?', desc: 'We added a second card. Which one is charged for the invoice?' }, 9 * 1440);
     at(9 * 1440 - 50); triage(t, { kind: 'business', category: 'Billing and invoicing', priority: 'P4' }, 'Grace Akpan'); at(9 * 1440 - 70); route(t); at(9 * 1440 - 200); assign(t, 'Ifeoma Nnaji'); at(9 * 1440 - 300); resolve(t, 'The card on file is charged. Saving a new card replaces the old one, and the wallet is used first.', 'Advice given', 'Ifeoma Nnaji'); at(8 * 1440); confirm(t, 5, 'Clear answer');
     // Ogun: solution offered, waiting to be confirmed
-    t = raise(o, 'funmi.adeyemi@ogunagro.ng', { kind: 'business', category: 'Billing and invoicing', priority: 'P3', subject: 'September invoice shows storage twice', desc: 'Two lines bill the same 2 TB of object storage.' }, 1500);
+    t = raise(o, P(o, 'funmi.adeyemi@ogunagro.ng'), { kind: 'business', category: 'Billing and invoicing', priority: 'P3', subject: 'September invoice shows storage twice', desc: 'Two lines bill the same 2 TB of object storage.' }, 1500);
     at(1440); triage(t, { kind: 'business', category: 'Billing and invoicing', priority: 'P3' }, 'Grace Akpan'); at(1430); route(t); at(1300); assign(t, 'Segun Adeola'); at(300); resolve(t, 'The duplicate line was removed and a credit note was issued.', 'Billing correction', 'Segun Adeola');
     // Ogun: waiting on the customer
-    t = raise(o, 'chidi.eze@ogunagro.ng', { kind: 'technical', category: 'Compute and VMs', priority: 'P3', subject: 'Instance web-2 will not accept SSH connections', desc: 'SSH times out since this morning. The instance shows as running.' }, 200);
+    t = raise(o, P(o, 'chidi.eze@ogunagro.ng'), { kind: 'technical', category: 'Compute and VMs', priority: 'P3', subject: 'Instance web-2 will not accept SSH connections', desc: 'SSH times out since this morning. The instance shows as running.' }, 200);
     at(185); triage(t, { kind: 'technical', category: 'Compute and VMs', priority: 'P3' }, 'Grace Akpan'); at(180); route(t); at(150); assign(t, 'Babatunde Ola'); at(110); ask(t, 'Babatunde Ola', 'Which source address are you connecting from, and has the security group changed today?');
     // Delta: P1 database, at L3, access request pending
-    t = raise(d, 'kunle.ajayi@deltashield.ng', { kind: 'technical', category: 'Database', priority: 'P1', subject: 'Primary database volume latency above 200 ms', desc: 'The policy administration system is timing out. Storage latency jumped at 09:10.', watchers: ['tunde.bakare@deltashield.ng'] }, 190);
+    t = raise(d, P(d, 'kunle.ajayi@deltashield.ng'), { kind: 'technical', category: 'Database', priority: 'P1', subject: 'Primary database volume latency above 200 ms', desc: 'The policy administration system is timing out. Storage latency jumped at 09:10.', watchers: ['tunde.bakare@deltashield.ng'] }, 190);
     at(186); triage(t, { kind: 'technical', category: 'Database', priority: 'P1' }, 'Grace Akpan'); at(184); route(t); at(182); assign(t, 'Uche Eze'); at(178); reply(t, 'Uche Eze', 'agent', 'We see the volume on a degraded storage node. We are moving it. Updates every 30 minutes.', false); at(20); requestAccess(t, 'Read the hypervisor and storage logs for the database volume', 'To confirm the node fault before the move', 4, 'Uche Eze');
     // Delta: security incident, breached
-    t = raise(d, 'tunde.bakare@deltashield.ng', { kind: 'technical', category: 'Security incident', priority: 'P2', subject: 'Unusual outbound traffic from the web tier', desc: 'Flow logs show sustained outbound traffic to an unknown range from two web VMs.' }, 560);
+    t = raise(d, P(d, 'tunde.bakare@deltashield.ng'), { kind: 'technical', category: 'Security incident', priority: 'P2', subject: 'Unusual outbound traffic from the web tier', desc: 'Flow logs show sustained outbound traffic to an unknown range from two web VMs.' }, 560);
     at(548); triage(t, { kind: 'technical', category: 'Security incident', priority: 'P2' }, 'Grace Akpan'); at(540); route(t); at(530); assign(t, 'Uche Eze');
     // Tobi: new, individual
-    raise(tb, 'tobi.adeyemi@gmail.com', { kind: 'technical', category: 'Compute and VMs', priority: 'P3', subject: 'Cannot resize my test instance', desc: 'The resize button is greyed out for my small instance.' }, 35);
+    raise(tb, P(tb, 'tobi.adeyemi@gmail.com'), { kind: 'technical', category: 'Compute and VMs', priority: 'P3', subject: 'Cannot resize my test instance', desc: 'The resize button is greyed out for my small instance.' }, 35);
     // One open major incident, with the P1 ticket linked to it.
     const p1 = s.support.tickets.find((t) => t.priority === 'P1'); s.support.seq.inc2 = 101;
     if (p1) { const st = Date.now() - 150 * 60000; const x = { id: 'INC-MAJ-101', title: 'Degraded storage node in Lagos', status: 'open', declaredBy: 'Emeka Obi', commander: 'Emeka Obi', comms: 'Funke Adebayo', scribe: 'Uche Eze', startedAt: st, cadence: 30, nextAt: Date.now() + 12 * 60000, updates: [{ at: Date.now() - 18 * 60000, by: 'Funke Adebayo', text: 'Impact: slow storage for some customers in Lagos. We are moving volumes off the node.', next: Date.now() + 12 * 60000 }, { at: st, by: 'Emeka Obi', text: 'Major incident declared: Degraded storage node in Lagos', next: st + 30 * 60000 }], linked: [p1.id], restoredAt: 0, review: null, overdue: false }; s.support.incidents.push(x); p1.incident = x.id; p1.history.unshift({ at: st, text: 'Linked to the major incident INC-MAJ-101, Degraded storage node in Lagos', who: 'Emeka Obi', kind: 'wa', pub: true }); }

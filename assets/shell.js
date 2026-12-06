@@ -4,7 +4,7 @@
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const label = (a) => { const l = $('.lbl', a); return ((l ? l.textContent : a.textContent) || '').replace(/\s+/g, ' ').trim().replace(/\s\d+$/, ''); };
+  const label = (a) => { const l = $('.lbl', a), c = (l || a).cloneNode(true); c.querySelectorAll('.pill, .badge, .lockmark, svg').forEach((x) => x.remove()); return (c.textContent || '').replace(/\s+/g, ' ').trim().replace(/\s\d+$/, ''); };
   const staff = () => !!$('#top.ink');
 
   /* ---- search button in the top bar ---- */
@@ -13,6 +13,21 @@
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tsearch'; b.setAttribute('aria-label', 'Search pages and apps');
     b.innerHTML = '<svg class="ic ic-s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>Search pages' + (staff() ? ' and apps' : '') + '</span><kbd>/</kbd>';
     b.addEventListener('click', open); top.insertBefore(b, r);
+  }
+  /* ---- phone menu: the side navigation becomes a "Menu" button that opens a full-screen list ---- */
+  function mountMenu() {
+    const top = $('#top'), side = $('.side'); if (!top || !side || $('.menu-btn', top)) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'menu-btn'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'nav'); b.textContent = 'Menu';
+    const shut = (back) => { document.body.classList.remove('nav-open'); b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); };
+    b.addEventListener('click', () => { const on = !document.body.classList.contains('nav-open'); document.body.classList.toggle('nav-open', on); b.setAttribute('aria-expanded', String(on)); if (on) { const a = $('#nav a, #nav button'); if (a) a.focus(); } });
+    top.insertBefore(b, top.firstChild);
+    if (!side.dataset.menu) { side.dataset.menu = '1'; side.addEventListener('click', (e) => { if (e.target.closest('a, button')) shut(false); }); document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) shut(true); }); window.matchMedia('(min-width: 861px)').addEventListener('change', (m) => { if (m.matches) shut(false); }); }
+  }
+  /* ---- small semantics fixes applied to whatever a page renders: heading order, empty table headers, unlabeled landmarks ---- */
+  function tidy() {
+    const pg = $('#page'); if (pg && $('h1', pg) && !$('h2', pg)) $$('h3', pg).forEach((h) => { if (!h.hasAttribute('aria-level')) h.setAttribute('aria-level', '2'); });
+    $$('th').forEach((th) => { if (!th.textContent.trim() && !th.querySelector('.sr')) { const s = document.createElement('span'); s.className = 'sr'; s.textContent = 'Actions'; th.appendChild(s); } });
+    $$('aside.side:not([aria-label])').forEach((a) => a.setAttribute('aria-label', 'Menu'));
   }
   /* ---- command palette ---- */
   let pal = null;
@@ -49,6 +64,6 @@
     const c = document.createElement('nav'); c.className = 'crumb'; c.setAttribute('aria-label', 'Breadcrumb'); c.innerHTML = parts.map(([t, href], i) => (i ? '<span class="sep">/</span>' : '') + (href && i < parts.length - 1 ? `<a href="${href}">${esc(t)}</a>` : `<span${i === parts.length - 1 ? ' aria-current="page"' : ''}>${esc(t)}</span>`)).join('');
     h.parentNode.insertBefore(c, h); busy = false;
   }
-  function boot() { mountSearch(); crumbs(); const t = $('#top'), p = $('#page'); const mo = new MutationObserver(() => { mountSearch(); crumbs(); }); if (t) mo.observe(t, { childList: true }); if (p) mo.observe(p, { childList: true }); }
+  function boot() { mountSearch(); mountMenu(); crumbs(); tidy(); const t = $('#top'), p = $('#page'); const mo = new MutationObserver(() => { mountSearch(); mountMenu(); crumbs(); tidy(); }); if (t) mo.observe(t, { childList: true }); if (p) mo.observe(p, { childList: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

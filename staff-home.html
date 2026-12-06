@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MTN staff</title>
 <meta name="description" content="Your MTN Cloud back-office apps.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/figtree-400_800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/mtn.css">
 <style>body { background: #F1F3F7; } .tile { display: flex; gap: 14px; align-items: flex-start; padding: 18px; text-decoration: none; color: inherit; } .tile:hover { border-color: var(--ink); }</style>
 </head>
 <body>
+<a class="skip" href="#page">Skip to the page</a>
 <header class="topbar ink" id="top"></header>
 <main class="main" style="padding-top:28px"><div class="page" id="page"></div></main>
 <script src="assets/core.js"></script>
@@ -41,8 +41,7 @@ function render() {
   $('#page').innerHTML = `<div class="page-h"><div><h1>Hello, ${esc(u.name.split(' ')[0])}</h1><p>${esc(u.title)}. You signed in ${esc(d.method)}.</p></div></div>
   ${no ? `<div class="note note-wa" style="margin-bottom:14px">${ic('lock')}<div><b>That app is not part of your access</b>${esc((Staff.APPS.find((x) => x.id === no) || { name: no }).name)} is not one of your apps. Ask a staff access admin if you need it.</div></div>` : ''}
   <div class="launch"><div>${t.length ? `<div class="tiles">${groups.flatMap(([g, l]) => l.map((x) => tile(x, names[g]))).join('')}</div>` : `<section class="card card-b">${ic('lock')} You have no apps yet. A staff access admin assigns roles and apps. Ask MTN IT.</section>`}</div>
-  <aside class="stack"><section class="card card-b"><h3>Your access</h3><dl class="kv" style="margin-top:10px"><dt>Packages</dt><dd>${roles.map((r) => `<span class="pill p-y">${esc(d.roles[r].name)}</span>`).join(' ') || 'None'}</dd><dt>Groups</dt><dd>${u.groups.map((g) => `<span class="pill">${esc(g)}</span>`).join(' ') || 'None'}</dd><dt>Session</dt><dd>${d.policy.sessionHours} hours, from ${fmtDT(d.signedAt)}</dd></dl>
-    <p class="small muted" style="margin-top:12px">Your packages and most roles come from your MTN directory groups. If you change team, anything given by hand ends and you ask again. If you leave, every app closes at once.</p></section>
+  <aside class="stack"><div class="idcard"><div class="hd"><span>Your access</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="Session of ${d.policy.sessionHours} hours">${d.policy.sessionHours} h</div><div class="rows"><div><span>Packages</span><b style="font-size:14px;text-align:right">${roles.map((r) => esc(d.roles[r].name)).join(', ') || 'None'}</b></div><div><span>Groups</span><b style="font-size:14px;text-align:right">${u.groups.map((g) => esc(g)).join(', ') || 'None'}</b></div><div><span>Signed in</span><b style="font-size:14px;text-align:right">${fmtDT(d.signedAt)}</b></div></div><p class="cap" style="max-width:none">Your packages and most roles come from your MTN directory groups. If you change team, anything given by hand ends and you ask again. If you leave, every app closes at once.</p></div>
     ${tempCard(u, d)}</aside></div>`;
 }
 MTN.render = render; Staff.bind(); render();
