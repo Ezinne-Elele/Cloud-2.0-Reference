@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-06T11:16:58.811Z",
+  "at": "2026-12-06T13:39:42.711Z",
   "passed": 64,
   "total": 64,
   "results": [
@@ -115,7 +115,7 @@
       "id": "A-17",
       "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
       "ok": true,
-      "detail": "{\"now\":\"Too many wrong codes. Try again after 6 Dec 2026, 12:31.\",\"mfa\":true}"
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 6 Dec 2026, 14:54.\",\"mfa\":true}"
     },
     {
       "id": "A-18",
@@ -145,7 +145,7 @@
       "id": "A-22",
       "name": "Packages are not re-created on reload; a saved change persists",
       "ok": true,
-      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftlmy\"]"
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftkig\"]"
     },
     {
       "id": "B-01",

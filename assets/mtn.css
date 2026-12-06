@@ -645,3 +645,5 @@ h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -.005em; }
 .work .tbl td:first-child, .work .tbl th:first-child { padding-left: 16px; }
 .tbl th, .tbl td { padding-left: 12px; padding-right: 12px; }
 .tbl th:first-child, .tbl td:first-child { padding-left: 16px; }
+.work .tbl th, .work .tbl td { padding-left: 8px; padding-right: 8px; }
+.work { grid-template-columns: minmax(0, 2.3fr) minmax(280px, 1fr) !important; }
