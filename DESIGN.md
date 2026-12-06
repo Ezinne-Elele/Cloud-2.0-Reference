@@ -83,4 +83,4 @@ Would raise it most: staff apps in the card language (or a written decision to k
 - **Messages drawer** uses the card language: hover fill, yellow edge on unread, codes as dark mono chips.
 - **Staff table sweep**: no wrapped IDs or dates (`nowrap` on mono, small and header cells), tighter cell padding, wider list pane in two-pane views, Audiences shows two contacts plus a count, SLA clocks is a real table.
 - **OG image**: `assets/og.png` from `og.html`. Tags use relative paths: switch to absolute URLs and add a canonical link when a public URL exists.
-- **Not re-run since these changes**: axe, hover reports and the 390 px layouts of the new tables and gauges.
+- **Re-checked (tab level)**: axe on every nav view and tab of the nine staff apps and the customer console at 1280 and 390 px, 0 violations after fixes (desk rules contrast, Sync log and customer Billing scroll regions are now keyboard reachable). No sideways page scroll at 390 px. Hover pixel check on 98 targets in changed views: only current-page nav links did not change, as designed.
