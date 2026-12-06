@@ -1,0 +1,320 @@
+{
+  "at": "2026-11-13T11:38:53.747Z",
+  "passed": 0,
+  "total": 52,
+  "results": [
+    {
+      "id": "A-01",
+      "name": "A suspended person stays suspended after directory sync",
+      "ok": false,
+      "detail": "\"active\""
+    },
+    {
+      "id": "A-02",
+      "name": "Separation of duties is checked on every path",
+      "ok": false,
+      "detail": "THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:27:16"
+    },
+    {
+      "id": "A-03",
+      "name": "Admin roles cannot be requested; privileged roles need two approvers; no self-approval",
+      "ok": false,
+      "detail": "THREW TypeError: Cannot read properties of undefined (reading 'id') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:40:70"
+    },
+    {
+      "id": "A-03b",
+      "name": "A temporary role ends by itself and the end is logged",
+      "ok": false,
+      "detail": "THREW TypeError: Cannot read properties of undefined (reading 'id') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:50:86"
+    },
+    {
+      "id": "A-04",
+      "name": "One person cannot approve two steps of a notice; Legal groups are not editable by Communications",
+      "ok": false,
+      "detail": "{\"svc\":true,\"steps\":[\"sec:ok\",\"comms:ok\",\"legal:ok\"],\"approvedByLola\":0,\"disabledCanDecide\":true}"
+    },
+    {
+      "id": "A-05",
+      "name": "Movers lose access given by hand; leavers are cleared; rejoiners start clean",
+      "ok": false,
+      "detail": "THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:68:6"
+    },
+    {
+      "id": "A-06",
+      "name": "No central role carries a granular app role; groups map to app roles",
+      "ok": false,
+      "detail": "{\"granular\":[\"l1\",\"l2\",\"l3\",\"lead\",\"duty\",\"supportadmin\",\"onbmgr\",\"onbarch\",\"onbeng\",\"commsauth\",\"commsappr\",\"commsmgr\"],\"l2\":[\"l2\"]}"
+    },
+    {
+      "id": "A-07",
+      "name": "The auditor can read the staff access log",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "A-08",
+      "name": "The audit right is held only by auditors and admins",
+      "ok": false,
+      "detail": "[]"
+    },
+    {
+      "id": "A-09",
+      "name": "Read-only staff cannot change data; checks live in the domain functions",
+      "ok": false,
+      "detail": "{\"mgr\":true,\"note\":true,\"release\":true,\"review\":true,\"budget\":true,\"month\":true,\"route\":true,\"defaultActor\":true}"
+    },
+    {
+      "id": "A-10",
+      "name": "Credits cannot exceed the invoice; large credits need a second approver",
+      "ok": false,
+      "detail": "THREW TypeError: Cannot read properties of undefined (reading '0') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:102:63"
+    },
+    {
+      "id": "A-10b",
+      "name": "Small credits add up to no more than the invoice",
+      "ok": false,
+      "detail": "{\"n\":40,\"total\":674455}"
+    },
+    {
+      "id": "A-11",
+      "name": "Every staff admin counts, and sync never removes the last one",
+      "ok": false,
+      "detail": "THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:111:66"
+    },
+    {
+      "id": "A-12",
+      "name": "The audit records the session actor, refusals, before and after; nothing is capped",
+      "ok": false,
+      "detail": "THREW TypeError: St.accessLog is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:119:18"
+    },
+    {
+      "id": "A-13",
+      "name": "Demo shortcuts sit behind one flag",
+      "ok": false,
+      "detail": "THREW TypeError: w.MTN.setDemo is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:125:69"
+    },
+    {
+      "id": "A-14",
+      "name": "Engineers get no standing access to customer tenants (design only in the demo)",
+      "ok": false,
+      "detail": "\"Operator (master tenant)\""
+    },
+    {
+      "id": "A-15",
+      "name": "Packages carry only the audit right; app roles end with the app",
+      "ok": false,
+      "detail": "[\"finance.decide\"]"
+    },
+    {
+      "id": "A-16",
+      "name": "The review covers every grant; nobody reviews their own; removal takes the grant only",
+      "ok": false,
+      "detail": "THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:140:66"
+    },
+    {
+      "id": "A-17",
+      "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
+      "ok": false,
+      "detail": "{\"mfa\":false}"
+    },
+    {
+      "id": "A-18",
+      "name": "Nobody changes their own app roles; admin roles only from a staff access admin",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "A-19",
+      "name": "People come from the directory by id, not built-in names",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "A-20",
+      "name": "Suspending or losing someone hands their work back",
+      "ok": false,
+      "detail": "{\"assignee\":\"Babatunde Ola\",\"inGroup\":true}"
+    },
+    {
+      "id": "A-21",
+      "name": "Large budgets need two people; finance cannot approve more than asked",
+      "ok": false,
+      "detail": "THREW TypeError: Cannot read properties of undefined (reading '0') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:172:111"
+    },
+    {
+      "id": "A-22",
+      "name": "Packages are not re-created on reload; a saved change persists",
+      "ok": false,
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"l1\",\"l2\",\"l3\",\"lead\",\"duty\",\"supportadmin\",\"staffadmin\",\"auditor\",\"onbmgr\",\"onbarch\",\"onbeng\",\"commsauth\",\"commsappr\",\"commsmgr\",\"demoadmin\",\"insights\",\"nightshiftc0w\"]"
+    },
+    {
+      "id": "B-01",
+      "name": "An invited address joins only after confirming the email and accepting",
+      "ok": false,
+      "detail": "THREW TypeError: A.confirmEmail is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:187:106"
+    },
+    {
+      "id": "B-02",
+      "name": "A provider cannot sign in to someone else's account",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "B-03",
+      "name": "Members never see codes or another tenant's mail",
+      "ok": false,
+      "detail": "{\"sawCode\":true,\"sawOther\":true}"
+    },
+    {
+      "id": "B-04",
+      "name": "Customer billing actions check the role",
+      "ok": false,
+      "detail": "{\"pay\":true,\"top\":true,\"contacts\":true,\"alerts\":true}"
+    },
+    {
+      "id": "B-05",
+      "name": "Type and verified business details are locked after activation",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "B-06",
+      "name": "One mobile number verifies one account",
+      "ok": false,
+      "detail": "[true,true]"
+    },
+    {
+      "id": "B-07",
+      "name": "Password guessing locks; recovery works",
+      "ok": false,
+      "detail": "THREW TypeError: A.requestReset is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:218:66"
+    },
+    {
+      "id": "B-08",
+      "name": "Onboarding asks Finance for the budget instead of setting it",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "B-09",
+      "name": "Billing mail reaches the billing contacts",
+      "ok": false,
+      "detail": "[]"
+    },
+    {
+      "id": "B-10",
+      "name": "Month-end bills the closed month",
+      "ok": false,
+      "detail": "\"2026-11\""
+    },
+    {
+      "id": "B-11",
+      "name": "Staff budgets are Morpheus levels; going below spend must be confirmed",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "B-12",
+      "name": "Only verified businesses apply for invoicing",
+      "ok": false,
+      "detail": "{\"pass\":false}"
+    },
+    {
+      "id": "B-13",
+      "name": "A tenant can have two Owners and hand over",
+      "ok": false,
+      "detail": "THREW TypeError: A.makeOwner is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:243:94"
+    },
+    {
+      "id": "B-15",
+      "name": "Marketing consent is per person",
+      "ok": false,
+      "detail": "THREW TypeError: C.A.setConsent is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:248:89"
+    },
+    {
+      "id": "B-16",
+      "name": "Onboarding deletion removes copies of messages and audit lines",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "B-18",
+      "name": "Invoice numbers come from one sequence",
+      "ok": false,
+      "detail": "[\"INV-202611-1043\",\"INV-202611-1043\"]"
+    },
+    {
+      "id": "C-01",
+      "name": "Communications policy has limits; the breach clock belongs to Legal",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "C-02",
+      "name": "Only Finance changes onboarding prices",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "C-03",
+      "name": "One VAT rate everywhere",
+      "ok": false,
+      "detail": "0.2"
+    },
+    {
+      "id": "C-04",
+      "name": "An event published while a subscriber is down is queued",
+      "ok": false,
+      "detail": "{\"before\":4,\"after\":4}"
+    },
+    {
+      "id": "C-05",
+      "name": "Exports need the export right and are logged",
+      "ok": false,
+      "detail": "THREW TypeError: w.BOX.exportCsv is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:280:20"
+    },
+    {
+      "id": "C-06",
+      "name": "Account managers come from the directory",
+      "ok": false,
+      "detail": "THREW TypeError: w.BOX.managers is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:283:126"
+    },
+    {
+      "id": "C-08",
+      "name": "Recording a transfer needs a bank reference",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "C-09",
+      "name": "Desk actions check the desk role inside the engine; the demo clock hides when the flag is off",
+      "ok": false,
+      "detail": "THREW TypeError: w.MTN.setDemo is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:291:9"
+    },
+    {
+      "id": "C-10",
+      "name": "The design is signed off by someone other than its author",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "id": "C-12",
+      "name": "Insights exports are logged",
+      "ok": false,
+      "detail": "THREW TypeError: w.BOX.exportCsv is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:300:155"
+    },
+    {
+      "id": "D-1",
+      "name": "Staff addresses cannot sign up as customers",
+      "ok": false,
+      "detail": "{\"pass\":false}"
+    },
+    {
+      "id": "MIGRATION",
+      "name": "A saved state from before the fixes loads and lands in the new model",
+      "ok": false,
+      "detail": "THREW TypeError: Cannot read properties of undefined (reading 'MTN-Support-L2') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:310:27"
+    }
+  ],
+  "errors": []
+}

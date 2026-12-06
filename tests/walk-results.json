@@ -1,0 +1,294 @@
+{
+  "at": "2026-11-13T16:22:49.953Z",
+  "steps": [
+    {
+      "name": "(a) Staff sign-in with a wrong then right code lands on the launcher",
+      "ok": true,
+      "detail": "That code is not right. 4 tries left."
+    },
+    {
+      "name": "(a) Users page shows packages, sources and starred grants",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(a) Access packages list no Support L1/L2 central roles",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(a) Group mappings visible: MTN-Support-L2 gives Support L2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(a) Access log shows the sign-in, with before/after columns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(b) Desk Access page shows group mappings and people",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(b) Chidi is now L2 on the desk",
+      "ok": true,
+      "detail": [
+        "l2"
+      ]
+    },
+    {
+      "name": "(b) Rotimi has no button to change his own roles",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(b) Desk assignment pool comes from the directory (Chidi in, Kemi out)",
+      "ok": true,
+      "detail": [
+        "Demo Admin",
+        "Grace Akpan",
+        "Ifeoma Nnaji",
+        "Babatunde Ola",
+        "Tolu Bamidele",
+        "Uche Eze",
+        "Funke Adebayo",
+        "Emeka Obi",
+        "Rotimi Alade",
+        "Chidi Okafor"
+      ]
+    },
+    {
+      "name": "(c) The new person signs in and sees Insights",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(d) Admin roles are not offered for temporary access",
+      "ok": true,
+      "detail": [
+        "Support desk: Support L1",
+        "Support desk: Support L2",
+        "Support desk: Support L3",
+        "Support desk: Team lead"
+      ]
+    },
+    {
+      "name": "(d) Approved: Zainab can open Customers",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(d) It ended by itself and the end is logged",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(e) Suspended: ticket back to the queue, release logged",
+      "ok": true,
+      "detail": {
+        "status": "disabled",
+        "assignee": null,
+        "logged": true
+      }
+    },
+    {
+      "name": "(e) Sync does not turn him back on",
+      "ok": true,
+      "detail": "disabled"
+    },
+    {
+      "name": "(f) A mapping that gives both sides of a pair is refused on screen",
+      "ok": true,
+      "detail": "Separation of duties: Kemi Shittu would hold both sides of \"Reviewing business signups and deciding finance requests\"."
+    },
+    {
+      "name": "(g) After sign-up: \"Confirm your email\" banner",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(g) The confirmation link confirms the email",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(g) Individual verified, card added, console opens (status active)",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "name": "(g) The cloud console page opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(g) Kemi approves the business in Verification",
+      "ok": true,
+      "detail": {
+        "r": {
+          "ok": true
+        },
+        "st": "passed"
+      }
+    },
+    {
+      "name": "(h) Invitation is created as invited (not active)",
+      "ok": true,
+      "detail": "invited"
+    },
+    {
+      "name": "(h) Kunle changes a member's role",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(h) Kunle raises a ticket",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(h) Onboarding page renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(h) Notices page renders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(h) Unenforced settings are labelled Design only",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(i) A notice is written, approved by different people, and scheduled or sent",
+      "ok": true,
+      "detail": {
+        "status": "scheduled",
+        "out": [
+          "svc:ok",
+          "noc:ok",
+          "comms:ok"
+        ],
+        "checks": false
+      }
+    },
+    {
+      "name": "(i) The breach clock cannot be changed by Communications",
+      "ok": true,
+      "detail": "ndpcHours must be between 1 and 72."
+    },
+    {
+      "name": "(j) An expired code is refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(j) A wrong email is refused with a message",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "(j) Integration outage: new events queue for the down subscriber",
+      "ok": true,
+      "detail": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "(j) Two tabs: a change in one shows in the other after reload",
+      "ok": true,
+      "detail": "disabled"
+    },
+    {
+      "name": "Phone width: index.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: console.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: console.html#/billing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: console.html#/identity/users",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: morpheus.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: staff-signin.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: staff-home.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: staff-access.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: customers.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: verification.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: billing.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: insights.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: platform.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: desk.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: comms.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Phone width: onboarding.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "No console errors on any page",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

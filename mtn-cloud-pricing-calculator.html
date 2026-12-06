@@ -1,0 +1,2358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTN Cloud pricing calculator</title>
+<meta name="description" content="Estimate MTN Cloud costs. Configure services, organise them into estimate groups, and export a quote.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --yellow: #FFCB05;
+  --yellow-soft: #FFF5C2;
+  --ink: #0B0F19;
+  --ink-2: #1B2333;
+  --canvas: #F3F4F7;
+  --card: #FFFFFF;
+  --line: #E1E4EA;
+  --line-strong: #C5CBD6;
+  --tx: #141A26;
+  --tx-2: #444E62;
+  --tx-3: #5F6A7D;
+  --ok: #14703A;   --ok-bg: #E9F6EE;
+  --warn: #7A5200; --warn-bg: #FFF3D6;
+  --err: #B42318;  --err-bg: #FDECEA;
+  --info: #1F4E8C; --info-bg: #EAF1FB;
+  --c0: #0B0F19; --c1: #FFCB05; --c2: #5F6A7D; --c3: #0E7C86; --c4: #B7791F;
+  --font: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --r-sm: 6px; --r: 8px; --r-lg: 12px;
+  --header-h: 56px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--header-h) + 16px); }
+body {
+  margin: 0; background: var(--canvas); color: var(--tx);
+  font: 15px/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 800; }
+h2 { font-size: 17px; line-height: 1.3; letter-spacing: -0.01em; font-weight: 700; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, .btn[disabled] { cursor: not-allowed; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 12px; top: -48px; background: var(--yellow); color: var(--ink); padding: 8px 14px; border-radius: var(--r); font-weight: 700; z-index: 200; }
+.skip:focus { top: 8px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.topbar :focus-visible, .summary :focus-visible { outline-color: var(--yellow); }
+main:focus { outline: none; }
+.ico { flex: none; }
+
+/* ---------- Header ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 50; min-height: var(--header-h);
+  background: var(--ink); color: #fff;
+  display: flex; align-items: center; gap: 24px; padding: 0 24px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; letter-spacing: -0.01em; padding: 10px 0; }
+.brand-badge { background: var(--yellow); color: var(--ink); font-weight: 800; font-size: 13px; padding: 3px 8px; border-radius: 999px; letter-spacing: 0; }
+.topnav { display: flex; gap: 4px; align-self: stretch; }
+.topnav a { display: flex; align-items: center; padding: 0 14px; text-decoration: none; font-weight: 600; font-size: 14px; color: #C9CFDB; border-bottom: 3px solid transparent; margin-top: 3px; }
+.topnav a:hover { color: #fff; }
+.topnav a[aria-current="page"] { color: #fff; border-bottom-color: var(--yellow); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; padding: 8px 0; }
+.cur { display: inline-flex; background: var(--ink-2); border-radius: 999px; padding: 3px; }
+.cur label { position: relative; }
+.cur input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.cur span { display: block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #C9CFDB; }
+.cur input:checked + span { background: var(--yellow); color: var(--ink); }
+.cur input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.est-chip { display: flex; flex-direction: column; text-align: right; text-decoration: none; line-height: 1.2; padding: 2px 0; }
+.est-chip small { color: #AEB6C6; font-size: 12px; font-weight: 500; }
+.est-chip strong { font-size: 15px; font-weight: 700; }
+.est-chip strong span:last-child { font-weight: 500; color: #AEB6C6; font-size: 12px; }
+
+/* ---------- Page ---------- */
+.page { max-width: 1240px; margin: 0 auto; padding: 28px 24px 72px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 20px; flex-wrap: wrap; }
+.title-block { min-width: 0; flex: 1 1 360px; }
+.sub { color: var(--tx-2); margin-top: 6px; max-width: 70ch; }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.est-title { font-size: 28px; }
+.title-input {
+  font: inherit; letter-spacing: inherit; font-weight: 800; color: var(--tx);
+  border: 1px solid transparent; border-radius: var(--r); background: transparent;
+  padding: 2px 10px; margin-left: -10px; width: min(100%, 560px);
+}
+.title-input:hover { border-color: var(--line-strong); background: #fff; }
+.title-input:focus { border-color: var(--ink); background: #fff; outline: none; box-shadow: 0 0 0 3px var(--yellow-soft); }
+.crumbs { display: flex; gap: 8px; align-items: center; color: var(--tx-3); font-size: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+.crumbs a { color: var(--tx-2); }
+.crumbs [aria-current] { color: var(--tx); font-weight: 600; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 16px; border-radius: var(--r);
+  border: 1px solid var(--line-strong); background: #fff; color: var(--tx);
+  font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap;
+  transition: background-color .12s, border-color .12s;
+}
+.btn:hover:not(:disabled) { background: #F7F8FA; border-color: var(--tx-3); }
+.btn:disabled, .btn[disabled] { opacity: .5; }
+.btn-primary { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.btn-primary:hover:not(:disabled) { background: #F2BD00; border-color: #F2BD00; }
+.btn-primary:disabled { background: #E7E9EE; border-color: #E7E9EE; color: var(--tx-3); opacity: 1; }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-danger { background: var(--err); border-color: var(--err); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #8F1B12; border-color: #8F1B12; }
+.btn-sm { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.btn-block { width: 100%; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  border: 1px solid transparent; border-radius: var(--r); background: transparent; color: var(--tx-2);
+}
+.icon-btn:hover { background: var(--canvas); border-color: var(--line); }
+.icon-btn[aria-expanded="true"] { background: var(--canvas); border-color: var(--line-strong); }
+
+/* ---------- Cards, forms ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; padding: 0; }
+.label .opt { color: var(--tx-3); font-weight: 500; }
+.hint { color: var(--tx-3); font-size: 13px; margin-top: 6px; }
+.hint:empty, .err:empty { display: none; }
+.err { color: var(--err); font-size: 13px; font-weight: 600; margin-top: 6px; }
+.text, .select, .numin {
+  width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--r); background: #fff; font-size: 15px;
+}
+.select { padding-right: 8px; }
+.text:focus, .select:focus, .numin:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--yellow-soft); }
+.numin[aria-invalid], .numin[aria-invalid]:focus { border-color: var(--err); box-shadow: 0 0 0 3px var(--err-bg); }
+.numin:disabled { background: var(--canvas); color: var(--tx-2); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+
+.form-card { padding: 20px 22px 22px; margin-bottom: 16px; }
+.sec-title { margin-bottom: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: start; }
+.field-wide { grid-column: 1 / -1; }
+.field { min-width: 0; }
+
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--canvas); border: 1px solid var(--line-strong); border-radius: var(--r); }
+.seg-nowrap { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; }
+.seg-nowrap .seg-opt { flex: none; white-space: nowrap; }
+.seg-opt { position: relative; }
+.seg-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.seg-opt span { display: block; padding: 6px 14px; border-radius: var(--r-sm); font-weight: 600; font-size: 14px; color: var(--tx-2); }
+.seg-opt:hover input:not(:checked) + span { background: #E7EAF0; }
+.seg-opt input:checked + span { background: var(--ink); color: #fff; }
+.seg-opt input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.num-row { display: flex; align-items: center; gap: 16px; }
+.num-box { position: relative; flex: 0 0 150px; }
+.num-box .numin { padding-right: 56px; text-align: right; }
+.unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--tx-3); font-size: 13px; pointer-events: none; }
+.num-box:has(.unit:empty) .numin { padding-right: 12px; }
+.range { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 24px; background: transparent; margin: 0; cursor: pointer; }
+.range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--line-strong) var(--fill, 0%)); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); margin-top: -7px; transition: transform .1s; }
+.range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.range::-moz-range-track { height: 6px; border-radius: 99px; background: var(--line-strong); }
+.range::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--ink); }
+.range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); }
+.range:disabled { opacity: .4; cursor: not-allowed; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line-strong); background: #fff; border-radius: 999px; padding: 5px 14px; font-size: 14px; font-weight: 600; color: var(--tx-2); }
+.chip:hover { border-color: var(--tx-3); }
+.chip:disabled { opacity: .55; cursor: not-allowed; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chips-sm { margin-top: 10px; }
+.chips-sm .chip { padding: 3px 12px; font-size: 13px; }
+
+/* plan picker: vCPU rows by RAM, like a machine-type grid */
+.plan-picker { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: #fff; }
+.plan-row { display: grid; grid-template-columns: 78px 1fr; gap: 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+.plan-row:first-child { border-top: 0; }
+.plan-vcpu { font-weight: 700; font-size: 13px; color: var(--tx-2); }
+.plan-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-opt { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 66px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--r); background: #fff; cursor: pointer; line-height: 1.25; transition: background-color .1s, border-color .1s; }
+.plan-opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: inherit; }
+.plan-opt:hover:not(.is-below) { border-color: var(--ink); }
+.plan-opt:has(input:checked) { background: var(--yellow); border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.plan-opt:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.plan-opt.is-below { opacity: .38; cursor: not-allowed; background: var(--canvas); }
+.plan-ram { font-weight: 700; font-size: 14px; }
+.plan-id { font-size: 11px; color: var(--tx-3); }
+.plan-opt:has(input:checked) .plan-id { color: var(--ink); }
+.plan-sel { margin-top: 10px; font-size: 14px; color: var(--tx-2); }
+
+/* ---------- Configure layout ---------- */
+.cfg-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.rail { position: sticky; top: calc(var(--header-h) + 16px); }
+.rail-card { background: #fff; border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 20px; box-shadow: 0 6px 24px rgba(11, 15, 25, .07); }
+.rail-title { font-weight: 700; color: var(--tx-2); font-size: 14px; }
+.rail-total { font-size: 34px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; overflow-wrap: anywhere; }
+.rail-sub { color: var(--tx-3); font-size: 14px; }
+.stack-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); margin: 16px 0 12px; }
+.bar-seg { flex-basis: 0; min-width: 0; transition: flex-grow .35s cubic-bezier(.2, .7, .2, 1); }
+.bar-seg + .bar-seg { box-shadow: -2px 0 0 #fff; }
+.c0 { background: var(--c0); } .c1 { background: var(--c1); } .c2 { background: var(--c2); } .c3 { background: var(--c3); } .c4 { background: var(--c4); }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.legend li { display: grid; grid-template-columns: 10px 1fr auto 38px; gap: 8px; align-items: center; }
+.legend .dot { width: 10px; height: 10px; border-radius: 3px; }
+.legend .lg-val { font-weight: 600; text-align: right; }
+.legend .lg-pct { color: var(--tx-3); text-align: right; }
+.legend .is-zero { color: var(--tx-3); }
+.legend .is-zero .lg-val { font-weight: 400; }
+.rail-kv { margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 14px; }
+.rail-kv div { display: flex; justify-content: space-between; gap: 12px; }
+.rail-kv dt { color: var(--tx-3); } .rail-kv dd { margin: 0; font-weight: 600; text-align: right; }
+.rail-est { margin-top: 14px; padding: 12px 14px; background: var(--canvas); border-radius: var(--r); font-size: 13px; color: var(--tx-2); display: grid; gap: 2px; }
+.rail-est strong { font-size: 16px; color: var(--tx); }
+.rail-actions { display: grid; gap: 8px; margin-top: 16px; }
+.rail-why { margin-top: 8px; font-size: 13px; color: var(--err); font-weight: 600; text-align: center; }
+.issues { display: grid; gap: 8px; margin-top: 14px; }
+.issues:empty { display: none; }
+.issues-main { display: none; margin: 0 0 16px; }
+.note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r); font-size: 13.5px; line-height: 1.45; }
+.note .ico { margin-top: 2px; }
+.note-info { background: var(--info-bg); color: var(--info); }
+.note-warn { background: var(--warn-bg); color: var(--warn); }
+.note-error { background: var(--err-bg); color: var(--err); }
+.note-ok { background: var(--ok-bg); color: var(--ok); }
+
+/* ---------- Tables ---------- */
+.tbl-wrap { overflow-x: auto; }
+.calc-table, .rate-table, .est-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.calc-table th, .calc-table td { padding: 9px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.calc-table thead th { border-top: 0; color: var(--tx-3); font-weight: 600; font-size: 13px; }
+.calc-table tbody th { font-weight: 500; }
+.calc-table .num { text-align: right; white-space: nowrap; font-weight: 600; }
+.calc-table .how { color: var(--tx-3); font-size: 13px; }
+.calc-table tr.strong th, .calc-table tr.strong td { font-weight: 700; background: #FAFAFB; }
+.calc-table tr.is-sel td, .calc-table tr.is-sel th { background: var(--yellow-soft); }
+.calc-card { padding: 4px 22px 14px; margin-bottom: 16px; }
+.calc-card summary, .rate-sec summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; padding: 16px 0; list-style: none; }
+.calc-card summary::-webkit-details-marker, .rate-sec summary::-webkit-details-marker { display: none; }
+.calc-card summary .sec-title, .rate-sec summary .sec-title { margin: 0; }
+.calc-card summary::before, .rate-sec summary::before { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--tx-3); border-bottom: 2px solid var(--tx-3); transform: rotate(-45deg); transition: transform .15s; flex: none; }
+.calc-card[open] summary::before, .rate-sec[open] summary::before { transform: rotate(45deg); }
+.calc-card summary .hint, .rate-sec summary .hint { margin: 0 0 0 auto; }
+.cmp-card { padding: 20px 22px; margin-bottom: 16px; }
+
+/* ---------- Estimate view ---------- */
+.summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px 48px; background: var(--ink); color: #fff; border-radius: var(--r-lg); padding: 24px 28px; margin-bottom: 20px; }
+.sum-main { display: grid; gap: 2px; }
+.sum-label { color: #AEB6C6; font-size: 14px; font-weight: 600; }
+.sum-value { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; color: var(--yellow); overflow-wrap: anywhere; }
+.sum-alt { color: #AEB6C6; font-size: 14px; }
+.sum-side { display: flex; gap: 36px; margin: 0; align-self: end; flex-wrap: wrap; }
+.sum-side dt { color: #AEB6C6; font-size: 13px; }
+.sum-side dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
+.est-card { overflow-x: auto; }
+.est-table th, .est-table td { padding: 12px 16px; text-align: left; vertical-align: middle; }
+.est-table thead th { font-size: 13px; font-weight: 600; color: var(--tx-3); border-bottom: 1px solid var(--line); background: #FAFAFB; }
+.est-table .num { text-align: right; white-space: nowrap; font-weight: 600; }
+.est-table .act { text-align: right; white-space: nowrap; width: 1%; }
+.est-table tbody tr + tr td, .est-table tbody tr + tr th { border-top: 1px solid var(--line); }
+.est-table tbody.grp + tbody.grp > tr:first-child > td, .est-table tbody + tbody > tr:first-child > td { border-top: 1px solid var(--line-strong); }
+.grp-row td { background: #F7F8FA; }
+.grp-row .num { font-weight: 700; }
+.grp-toggle { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 6px 4px 0; text-align: left; font-weight: 700; font-size: 15px; border-radius: var(--r-sm); }
+.grp-toggle .ico { transition: transform .15s; }
+.is-collapsed .grp-toggle .ico { transform: rotate(-90deg); }
+.grp-name { font-weight: 700; }
+.grp-count { color: var(--tx-3); font-weight: 500; font-size: 13px; margin-left: 4px; }
+.grp-plain .grp-count { margin-left: 10px; }
+.is-collapsed .item, .is-collapsed .grp-empty { display: none; }
+.grp-empty td { color: var(--tx-3); padding-left: 38px; }
+.item td:first-child { padding-left: 38px; }
+.it-name { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.it-sub { color: var(--tx-3); font-size: 13px; margin-top: 1px; overflow-wrap: anywhere; }
+.badge { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+.badge-err { background: var(--err-bg); color: var(--err); }
+.badge-save { background: var(--ok-bg); color: var(--ok); }
+.was { color: var(--tx-3); font-weight: 400; font-size: 12.5px; text-decoration: line-through; }
+.save-pill { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-weight: 700; font-size: 13px; }
+.save-pill[hidden] { display: none; }
+.elig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2px 20px; }
+.elig-grid label { display: flex; align-items: center; gap: 10px; padding: 7px 4px; cursor: pointer; }
+.elig-grid input { accent-color: var(--ink); width: 18px; height: 18px; margin: 0; }
+.est-table tfoot th, .est-table tfoot td { border-top: 2px solid var(--ink); font-size: 16px; font-weight: 800; background: #fff; }
+.est-table tfoot th { text-align: left; }
+.item.is-new td { animation: flash 1.8s ease-out 1; }
+@keyframes flash { 0%, 35% { background: var(--yellow); } 100% { background: transparent; } }
+.fineprint { color: var(--tx-3); font-size: 13px; margin-top: 14px; max-width: 80ch; }
+.empty { padding: 48px 28px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+.empty p { color: var(--tx-2); max-width: 52ch; }
+.empty-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ---------- Add service ---------- */
+.picker-bar { display: flex; gap: 16px 20px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.search { position: relative; flex: 0 1 320px; min-width: 220px; }
+.search .text { padding-left: 38px; }
+.search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--tx-3); display: flex; }
+.count { color: var(--tx-3); font-size: 13px; margin: 8px 0 12px; }
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.svc-card { display: grid; grid-template-columns: 52px 1fr; gap: 6px 14px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); text-decoration: none; position: relative; transition: border-color .12s, transform .12s; }
+.svc-card[hidden] { display: none; }
+.svc-card:hover { border-color: var(--ink); transform: translateY(-1px); }
+.svc-badge { grid-row: 1 / span 2; width: 52px; height: 52px; border-radius: var(--r); background: var(--ink); color: var(--yellow); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; text-align: center; line-height: 1.1; padding: 4px; }
+.svc-body { display: grid; gap: 2px; min-width: 0; }
+.svc-name { font-weight: 700; font-size: 16px; }
+.svc-cat { color: var(--tx-3); font-size: 13px; }
+.svc-desc { color: var(--tx-2); font-size: 14px; margin-top: 4px; }
+.svc-go { grid-column: 2; font-weight: 700; font-size: 14px; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; justify-self: start; margin-top: 6px; }
+.empty-note { padding: 32px 0; color: var(--tx-2); }
+.svc-cat-sec { margin-bottom: 30px; }
+.svc-cat-sec[hidden], .svc-sub[hidden] { display: none; }
+.svc-cat-title { font-size: 22px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--yellow); }
+.svc-sub { margin-bottom: 16px; }
+.svc-sub-title { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tx-3); margin: 14px 0 8px; }
+.svc-card.is-off { background: var(--canvas); cursor: default; }
+.svc-card.is-off:hover { border-color: var(--line); transform: none; }
+.svc-card.is-off .svc-badge { background: #D5D9E1; color: var(--tx-3); }
+.svc-card.is-off .svc-name { color: var(--tx-2); }
+.svc-flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #E7EAF0; color: var(--tx-2); font-size: 12px; font-weight: 700; vertical-align: 2px; }
+
+/* ---------- Rates ---------- */
+.rate-sec { margin-bottom: 12px; padding: 0 22px; }
+.rate-sec[open] { padding-bottom: 20px; }
+.sec-desc { color: var(--tx-2); margin: -6px 0 14px; max-width: 80ch; font-size: 14px; }
+.rate-table th, .rate-table td { padding: 4px 6px; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.rate-table thead th { border-top: 0; font-size: 13px; font-weight: 600; color: var(--tx-3); white-space: nowrap; padding-bottom: 8px; }
+.rate-table tbody th { font-weight: 600; padding: 8px 10px; }
+.rate-table .wide { min-width: 280px; }
+.cell { width: 100%; min-width: 80px; min-height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; font-size: 14px; }
+.cell:hover { border-color: var(--line-strong); background: #fff; }
+.cell:focus { outline: none; border-color: var(--ink); background: #fff; box-shadow: 0 0 0 3px var(--yellow-soft); }
+.cell[readonly] { color: var(--tx-3); }
+input.cell[type=number] { text-align: right; }
+.rate-table .act { width: 1%; }
+.tbl-foot { margin-top: 10px; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px 24px; }
+.kv-grid .text.cell { border-color: var(--line-strong); background: #fff; text-align: left; font-size: 15px; min-height: 40px; }
+
+/* ---------- Dialog, menu, toasts ---------- */
+.dlg { border: 0; padding: 0; border-radius: var(--r-lg); width: min(440px, calc(100vw - 32px)); box-shadow: 0 24px 64px rgba(11, 15, 25, .35); color: var(--tx); }
+.dlg-wide { width: min(620px, calc(100vw - 32px)); }
+.dlg::backdrop { background: rgba(11, 15, 25, .55); }
+.dlg[open] { animation: pop .16s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } }
+.dlg-card { padding: 24px; display: grid; gap: 16px; }
+.dlg-body p { color: var(--tx-2); }
+.dlg-note { margin-bottom: 14px; }
+.dlg-actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+.copy-row { display: flex; gap: 8px; }
+.copy-row .text { flex: 1; min-width: 0; font-size: 13px; }
+.radio-list { display: grid; gap: 4px; }
+.radio-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r); cursor: pointer; }
+.radio-row:hover { background: var(--canvas); }
+.radio-row input { accent-color: var(--ink); width: 18px; height: 18px; margin: 0; }
+.menu { position: fixed; z-index: 120; min-width: 210px; background: #fff; border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 6px; box-shadow: 0 12px 32px rgba(11, 15, 25, .18); animation: pop .12s ease-out; }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; background: none; border-radius: var(--r-sm); text-align: left; font-size: 14px; font-weight: 500; }
+.menu button:hover, .menu button:focus { background: var(--canvas); outline: none; }
+.menu button:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
+.menu button.danger { color: var(--err); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+#toasts { position: fixed; left: 24px; bottom: 24px; z-index: 130; display: grid; gap: 8px; max-width: min(460px, calc(100vw - 32px)); }
+.toast { display: flex; align-items: center; gap: 12px; background: var(--ink); color: #fff; padding: 11px 12px 11px 16px; border-radius: var(--r-lg); box-shadow: 0 10px 30px rgba(11, 15, 25, .3); font-size: 14px; animation: rise .2s ease-out; }
+.toast.out { opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.toast-msg { flex: 1; }
+.toast-btn { border: 0; background: none; color: var(--yellow); font-weight: 700; padding: 4px 6px; border-radius: var(--r-sm); }
+.toast-btn:hover { text-decoration: underline; }
+.toast-x { border: 0; background: none; color: #AEB6C6; display: flex; padding: 4px; border-radius: var(--r-sm); }
+.toast-x:hover { color: #fff; }
+.toast :focus-visible { outline-color: var(--yellow); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  .cfg-layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 60; }
+  .rail-card { border-radius: var(--r-lg) var(--r-lg) 0 0; border-width: 1px 0 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr auto; gap: 0 16px; align-items: center; box-shadow: 0 -6px 24px rgba(11, 15, 25, .12); }
+  .rail-title, .stack-bar, .legend, .rail-kv, .rail-est, .rail-card .issues, .save-pill { display: none; }
+  .rail-total { font-size: 22px; margin: 0; grid-column: 1; }
+  .rail-sub { grid-column: 1; font-size: 13px; }
+  .rail-actions { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: auto auto; margin: 0; align-items: center; }
+  .rail-actions .btn-ghost { display: none; }
+  .rail-why { grid-column: 1 / -1; margin-top: 6px; }
+  .issues-main { display: grid; }
+  .page-configure { padding-bottom: 150px; }
+}
+@media (max-width: 760px) {
+  .topbar { padding: 0 16px; gap: 0 12px; position: static; }
+  html { scroll-padding-top: 16px; }
+  .topnav { order: 3; width: 100%; overflow-x: auto; margin: 0 -8px; }
+  .topnav a { padding: 10px 12px; margin-top: 0; }
+  .page { padding: 20px 16px 72px; }
+  h1, .est-title { font-size: 24px; }
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .num-row { gap: 12px; }
+  .num-box { flex-basis: 128px; }
+  .plan-row { grid-template-columns: 1fr; gap: 6px; }
+  .hide-sm { display: none; }
+  .est-table th, .est-table td { padding: 10px 10px; }
+  .item td:first-child, .grp-empty td { padding-left: 14px; }
+  .summary { padding: 20px; }
+  .sum-side { gap: 24px; }
+  .svc-grid { grid-template-columns: minmax(0, 1fr); }
+  .est-chip small { display: none; }
+  #toasts { left: 16px; right: 16px; bottom: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ---------- Print: a clean, fully expanded estimate ---------- */
+@media print {
+  body { background: #fff; font-size: 12px; }
+  .topbar, .head-actions, .act, .icon-btn, #toasts, .fineprint, .skip, .grp-toggle .ico { display: none !important; }
+  .page { padding: 0; max-width: none; }
+  .summary { background: #fff; color: #000; border: 1px solid #000; }
+  .sum-value { color: #000; } .sum-label, .sum-alt, .sum-side dt { color: #333; }
+  .is-collapsed .item, .is-collapsed .grp-empty { display: table-row !important; }
+  .card { border-color: #999; }
+  .est-table tr { break-inside: avoid; }
+  .title-input { border: 0; padding: 0; margin: 0; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="#/estimate"><span class="brand-badge">MTN</span><span>Cloud pricing calculator</span></a>
+  <nav class="topnav" aria-label="Main">
+    <a href="#/estimate" data-nav="estimate">My estimate</a>
+    <a href="#/add" data-nav="add">Add service</a>
+    <a href="#/rates" data-nav="rates">Rates</a>
+  </nav>
+  <div class="topbar-right">
+    <div class="cur" role="radiogroup" aria-label="Display currency">
+      <label><input type="radio" name="currency" value="NGN"><span>₦ NGN</span></label>
+      <label><input type="radio" name="currency" value="USD"><span>$ USD</span></label>
+    </div>
+    <a class="est-chip" href="#/estimate" aria-label="Go to my estimate">
+      <small id="chipCount">0 services</small>
+      <strong><span id="chipTotal">₦0.00</span> <span>per month</span></strong>
+    </a>
+  </div>
+</header>
+
+<main id="main" tabindex="-1"><div id="view"></div></main>
+
+<dialog id="dlg"></dialog>
+<div id="toasts" aria-live="polite" aria-label="Notifications"></div>
+<div id="srLive" class="sr-only" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   1. RATE CATALOG  (sheets: Inputs + Flavours & Plans)
+   Every number here is copied from _MTN Cloud - Services Pricing Calculator - New.xlsx.
+   ========================================================================== */
+const PLAN_SPECS = [
+  ['G1S1',1,1],['G1S2',1,2],['G1S4',1,4],['G2S2',2,2],['G2S4',2,4],['G2S8',2,8],['G2S16',2,16],
+  ['G4S4',4,4],['G4S8',4,8],['G4S16',4,16],['G4S32',4,32],['G8S8',8,8],['G8S16',8,16],['G8S32',8,32],['G8S64',8,64],
+  ['Ge16S16',16,16],['Ge16S32',16,32],['Ge16S48',16,48],['Ge16S64',16,64],
+  ['Ge32M32',32,32],['Ge32M64',32,64],['Ge32M72',32,72],['Ge32M128',32,128],
+  ['Ge64L64',64,64],['Ge64L128',64,128],['Ge64L256',64,256],['Ge64L384',64,384],
+  ['Ge96L128',96,128],['Ge96L256',96,256],['Ge96L384',96,384]
+];
+
+const DEFAULT_CATALOG = {
+  inputs: { hoursPerMonth: 720, fxRate: 1380, floatingIpRatePerHour: 0 },
+  flavours: [
+    { name: 'High-Tier-1', vcpuRate: 79.35, ramRate: 5.16, storageRate: 0.38, notes: 'Current flavour from Plan-Cost. Rename when MTN picks a final name.' }
+  ],
+  plans: PLAN_SPECS.map(([id, vcpu, ram]) => ({ id, vcpu, ram })),
+  webServers: [
+    { name: 'Apache', surcharge: 0, notes: 'MTN Apache HTTP Server.' },
+    { name: 'Nginx', surcharge: 0, notes: 'MTN Nginx HTTP Server.' }
+  ],
+  fullStacks: [
+    { name: 'LAMP', surcharge: 0, notes: 'MTN LAMP (PHP): Linux + Apache + MySQL + PHP on one VM.' },
+    { name: 'LEMP', surcharge: 0, notes: 'MTN LEMP (PHP): Linux + Nginx + MySQL + PHP on one VM.' }
+  ],
+  k8sLayouts: [
+    { name: 'Single-Master', masterNodes: 1, controlPlaneFee: 0, vcpuMarkup: 0, ramMarkup: 0, notes: 'One master. No control plane fee or markup today.' },
+    { name: 'HA Multi-Master', masterNodes: 3, controlPlaneFee: 0, vcpuMarkup: 0, ramMarkup: 0, notes: 'Three masters for high availability. No control plane fee or markup today.' }
+  ],
+  selfDbEngines: [
+    { name: 'MySQL', surcharge: 0, notes: 'MTN MySQL.' },
+    { name: 'PostgreSQL', surcharge: 0, notes: 'MTN PostgreSQL.' },
+    { name: 'MariaDB', surcharge: 0, notes: 'MTN MariaDB.' },
+    { name: 'MongoDB', surcharge: 0, notes: 'MTN MongoDB.' }
+  ],
+  managedDbEngines: [
+    { name: 'PostgreSQL', surcharge: 0, notes: 'MTN Managed PostgreSQL.' },
+    { name: 'MySQL', surcharge: 0, notes: 'MTN Managed MySQL.' }
+  ],
+  mqEngines: [
+    { name: 'RabbitMQ', surcharge: 0, notes: 'MTN Managed RabbitMQ.' }
+  ],
+  objectRates: [
+    { name: 'Hourly', rate: 0.07, hours: 1 },
+    { name: 'Daily', rate: 2, hours: 24 },
+    { name: 'Monthly', rate: 50, hours: null } // null = follows Inputs hours per month
+  ],
+  fileRates: [
+    { name: 'NFS', Hourly: 0.07, Daily: 2, Monthly: 50 },
+    { name: 'SMB', Hourly: 0.07, Daily: 2, Monthly: 50 }
+  ],
+  fortinet: [
+    { name: 'FortiManager (BYOL)', minVcpu: 4, minRam: 8, minRoot: 500, autoDataDisk: 0, surcharge: 0, notes: 'Minimum 4 vCPU / 8 GB. Minimum volume 500 GB. You supply the licence (BYOL), so there is no licence fee.' },
+    { name: 'FortiADC (BYOL)', minVcpu: 4, minRam: 16, minRoot: 30, autoDataDisk: 30, surcharge: 0, notes: 'Minimum 4 vCPU / 16 GB. Minimum root volume 30 GB; a 30 GB data disk is added automatically (60 GB total).' },
+    { name: 'FortiWeb (BYOL)', minVcpu: 2, minRam: 8, minRoot: 70, autoDataDisk: 0, surcharge: 0, notes: 'Recommended minimum 2 vCPU / 8 GB and 70 GB volume.' },
+    { name: 'FortiAnalyzer (BYOL)', minVcpu: 4, minRam: 8, minRoot: 250, autoDataDisk: 250, surcharge: 0, notes: 'Minimum 4 vCPU / 8 GB. Minimum root volume 250 GB; a 250 GB data disk is added automatically (500 GB total).' }
+  ],
+  network: [
+    { name: 'Site-to-Site VPN', minVcpu: 0, minRam: 0, minRoot: 0, fixedVolume: 50, surcharge: 0, notes: 'Volume is fixed at 50 GB. Needs 2 network interfaces with floating IPs; interface count does not change the price today.' },
+    { name: 'WireGuard SSL VPN (client VPN)', minVcpu: 0, minRam: 0, minRoot: 0, fixedVolume: 0, surcharge: 0, notes: 'You choose the volume. No plan minimum.' }
+  ],
+  security: [
+    { name: 'Wazuh SIEM', minVcpu: 0, minRam: 0, minRoot: 100, autoDataDisk: 60, surcharge: 0, notes: 'Order page recommends plan G4S8. Minimum 100 GB root volume; a 60 GB data disk is added automatically (160 GB total).' },
+    { name: 'Warpgate Bastion Host', minVcpu: 0, minRam: 0, minRoot: 0, autoDataDisk: 0, surcharge: 0, notes: 'Open-source bastion host. No minimums shown on the order page.' }
+  ],
+  streaming: [
+    { name: 'Kafka', minVcpu: 0, minRam: 0, minRoot: 100, autoDataDisk: 60, surcharge: 0, notes: 'Order page recommends plan G4S8. Minimum 100 GB root volume; a 60 GB data disk is added automatically (160 GB total).' }
+  ],
+  managedDb: { premiumStart: 0.5, premiumEnd: 0.35, smallAnchorVcpu: 2, largeAnchorVcpu: 96, minStoragePerNode: 20, replicaDiscount: 0, smallestClusterNodes: 3 },
+  mq: { mgmtPremium: 0, storageMarkup: 0, minVolumePerNode: 0, smallestClusterNodes: 3 },
+  streamingSettings: { mgmtPremium: 0, storageMarkup: 0 },
+  wordpress: { appSurcharge: 0 },
+  // Commitment pricing. discount is a fraction of the list price; months is the term length (0 = pay as you go).
+  commitments: [
+    { name: 'On-demand', months: 0, discount: 0 },
+    { name: '1 year', months: 12, discount: 0.15 },
+    { name: '3 years', months: 36, discount: 0.30 }
+  ],
+  commitmentEligible: {} // serviceId -> bool, filled in once SERVICES exists. Missing means eligible.
+};
+
+/* ==========================================================================
+   2. SMALL HELPERS (formatting, lookups)
+   ========================================================================== */
+const APP = { catalog: null, currency: 'NGN' };
+
+const clone = v => JSON.parse(JSON.stringify(v));
+const by = (rows, name) => rows.find(r => r.name === name);
+const flavourOf = (name, cat) => by(cat.flavours, name) || cat.flavours[0];
+const planOf = (id, cat) => cat.plans.find(p => p.id === id) || cat.plans[0];
+
+function money(ngn) {
+  const n = Number(ngn) || 0;
+  if (APP.currency === 'USD') {
+    const fx = APP.catalog?.inputs.fxRate || 1;
+    return '$' + (n / fx).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+// The same amount in the currency that is NOT on display (secondary line).
+function moneyAlt(ngn) {
+  const n = Number(ngn) || 0;
+  if (APP.currency === 'USD') return '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fx = APP.catalog?.inputs.fxRate || 1;
+  return '$' + (n / fx).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+// Price-list rates always show in NGN: they are catalog definitions, not estimate costs.
+const rate = v => '₦' + (+Number(v).toFixed(4)).toLocaleString('en-NG');
+const pct = v => (v * 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%';
+const num = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+function effHours(c, cat) {
+  const h = Number(c.hours);
+  return (c.hours == null || !Number.isFinite(h) || h <= 0) ? cat.inputs.hoursPerMonth : h;
+}
+
+/* ==========================================================================
+   3. SERVICE DEFINITIONS  (fields drive both the form and the validation)
+   ========================================================================== */
+/* How the Add-a-service screen groups things. An entry opens a calculator (svc) and may preset one of its fields (set).
+   Only services that have a calculator are listed. */
+const CATALOG_TREE = [
+  { name: 'Compute', subs: [
+    { name: 'Instances', entries: [{ label: 'Virtual Machines', svc: 'compute-instances' }] },
+    { name: 'Containers', entries: [{ label: 'Managed Kubernetes', svc: 'compute-mks' }, { label: 'Self-managed Kubernetes', svc: 'compute-mk8s' }] },
+    { name: 'Web Servers', entries: [
+      { label: 'MTN Apache Web Server', svc: 'compute-web', set: ['engine', 'Apache'] },
+      { label: 'MTN Nginx Web Server', svc: 'compute-web', set: ['engine', 'Nginx'] }] },
+    { name: 'Full Stack Frameworks', entries: [
+      { label: 'MTN LAMP (PHP) Server', svc: 'compute-fullstack', set: ['stack', 'LAMP'] },
+      { label: 'MTN LEMP (PHP) Server', svc: 'compute-fullstack', set: ['stack', 'LEMP'] }] },
+    { name: 'Web Hosting', entries: [{ label: 'MTN WordPress', svc: 'web-wordpress' }] }
+  ] },
+  { name: 'Databases', subs: [
+    { name: '', entries: [
+      { label: 'Managed Database', svc: 'db-managed', note: 'PostgreSQL, MySQL' },
+      { label: 'Self-managed Databases', svc: 'db-self', note: 'MariaDB, PostgreSQL, MySQL, MongoDB' }] }
+  ] },
+  { name: 'Storage', subs: [
+    { name: '', entries: [
+      { label: 'MTN Object Storage', svc: 'storage-object' },
+      { label: 'MTN NFS - Network File Storage', svc: 'storage-file', set: ['protocol', 'NFS'] },
+      { label: 'MTN SMB - Server Message Block', svc: 'storage-file', set: ['protocol', 'SMB'] }] }
+  ] },
+  { name: 'Security and Networking', subs: [
+    { name: '', entries: [
+      { label: 'MTN VPN Service (Site-to-Site VPN)', svc: 'sec-vpn', set: ['service', 'Site-to-Site VPN'] },
+      { label: 'MTN WireGuard SSL VPN', svc: 'sec-vpn', set: ['service', 'WireGuard SSL VPN (client VPN)'] }] },
+    { name: 'Other security services', entries: [
+      { label: 'Fortinet Appliances (BYOL)', svc: 'sec-fortinet' },
+      { label: 'Warpgate Bastion Host', svc: 'sec-warpgate' },
+      { label: 'SIEM (Wazuh)', svc: 'sec-wazuh' }] }
+  ] },
+  { name: 'Messaging', subs: [{ name: '', entries: [{ label: 'Fully Managed RabbitMQ', svc: 'msg-mq' }] }] },
+  { name: 'Streaming', subs: [{ name: '', entries: [{ label: 'Fully Managed Kafka', svc: 'stream-kafka' }] }] }
+];
+const CATEGORIES = CATALOG_TREE.map(c => c.name);
+
+const names = rows => rows.map(r => ({ value: r.name, label: r.name }));
+const noteOf = rows => (cfgKey) => (cfg) => by(rows, cfg[cfgKey])?.notes || '';
+
+// Product rows that carry plan / volume minimums.
+function productRow(id, c, cat) {
+  switch (id) {
+    case 'sec-fortinet': return by(cat.fortinet, c.product) || cat.fortinet[0];
+    case 'sec-vpn': return by(cat.network, c.service) || cat.network[0];
+    case 'stream-kafka': return by(cat.streaming, c.engine) || cat.streaming[0];
+    case 'sec-warpgate': return by(cat.security, 'Warpgate Bastion Host') || null;
+    case 'sec-wazuh': return by(cat.security, 'Wazuh SIEM') || null;
+    default: return null;
+  }
+}
+function productReq(id, c, cat) {
+  const r = productRow(id, c, cat);
+  return {
+    name: r?.name || '', notes: r?.notes || '',
+    minVcpu: r?.minVcpu || 0, minRam: r?.minRam || 0, minRoot: r?.minRoot || 0,
+    autoDataDisk: r?.autoDataDisk || 0, fixedVolume: r?.fixedVolume || 0, surcharge: r?.surcharge || 0
+  };
+}
+const vmPlanReq = id => (cfg, cat) => { const r = productReq(id, cfg, cat); return { vcpu: r.minVcpu, ram: r.minRam, label: r.name || 'this service' }; };
+const k8sPlanReq = () => ({ vcpu: 2, ram: 2, label: 'Kubernetes nodes' });
+
+const F = {
+  flavour: () => ({
+    key: 'flavour', type: 'select', label: 'Compute flavour',
+    options: cat => cat.flavours.map(f => ({ value: f.name, label: f.name })),
+    hint: (cfg, cat) => { const f = flavourOf(cfg.flavour, cat); return `vCPU ${rate(f.vcpuRate)}/hr, RAM ${rate(f.ramRate)}/GB-hr, disk ${rate(f.storageRate)}/GB-hr.`; }
+  }),
+  plan: (key, label, req, hint) => ({ key, type: 'plan', label, req, hint }),
+  volume: (o = {}) => ({
+    key: o.key || 'volume', type: 'number', label: o.label || 'Root volume', unit: 'GB',
+    min: o.min ?? 1, max: o.max ?? 50000, sliderMax: o.sliderMax ?? 1000, step: o.step ?? 10, integer: true,
+    hint: o.hint, locked: o.locked
+  }),
+  floatingIp: () => ({
+    key: 'floatingIp', type: 'seg', label: 'Public floating IP',
+    options: () => [{ value: 'Yes', label: 'Attach public IP' }, { value: 'No', label: 'Private only' }],
+    hint: (cfg, cat) => cat.inputs.floatingIpRatePerHour > 0
+      ? `Billed at ${rate(cat.inputs.floatingIpRatePerHour)} per hour.` : 'Floating IPs are free on MTN Cloud today.'
+  }),
+  count: (key, label, o = {}) => ({
+    key, type: 'number', label, unit: o.unit, min: o.min ?? 1, max: o.max ?? 500, sliderMax: o.sliderMax ?? 20, step: 1, integer: true, hint: o.hint
+  }),
+  commitment: () => ({
+    key: 'commitment', type: 'seg', nowrap: true, label: 'Pricing model',
+    available: (svc, cat) => isEligible(svc.id, cat),
+    options: cat => cat.commitments.map(t => ({ value: t.name, label: t.discount > 0 ? `${t.name} (${pct(t.discount)} off)` : t.name })),
+    hint: (cfg, cat) => { const t = by(cat.commitments, cfg.commitment); return t && t.discount > 0 ? `Commit for ${t.name} to save ${pct(t.discount)} on compute. Storage and other charges stay at list price.` : 'Pay as you go, with no commitment.'; }
+  }),
+  hours: () => ({
+    key: 'hours', type: 'hours', label: 'Usage per month', unit: 'hours', min: 1,
+    max: cat => Math.max(744, cat.inputs.hoursPerMonth), sliderMax: 744, step: 1, integer: false,
+    locked: (cfg, cat, svc) => isCommitted(svc, cfg, cat) ? cat.inputs.hoursPerMonth : null,
+    hint: (cfg, cat, svc) => {
+      if (svc && isCommitted(svc, cfg, cat)) return `Commitments are priced for a full month, so usage is fixed at ${num(cat.inputs.hoursPerMonth)} hours. Choose On-demand to set your own hours.`;
+      const h = effHours(cfg, cat);
+      return `${num(h)} of ${num(cat.inputs.hoursPerMonth)} hours in a month (${num(Math.min(100, h / cat.inputs.hoursPerMonth * 100))}%). Lower it for part-time workloads.`;
+    }
+  })
+};
+
+function vmSections(id, o = {}) {
+  const sections = [];
+  if (o.variant) sections.push({ title: o.variantTitle || 'Software', fields: [o.variant] });
+  sections.push({ title: 'Compute', fields: [F.flavour(), F.plan('plan', 'Plan (vCPU and memory)', vmPlanReq(id), o.planHint)] });
+  const net = [F.volume({ key: 'volume', label: o.volumeLabel || 'Root volume', hint: o.volumeHint, locked: o.volumeLocked })];
+  net.push(F.floatingIp());
+  net.push(F.count('scale', o.scaleLabel || 'Number of instances', { hint: 'Identical instances to deploy. Also known as the scale factor.' }));
+  sections.push({ title: 'Storage and network', fields: net });
+  sections.push({ title: 'Usage', fields: [F.hours()] });
+  return sections;
+}
+
+const volHintProduct = id => (cfg, cat) => {
+  const r = productReq(id, cfg, cat);
+  const bits = [];
+  if (r.fixedVolume > 0) return `Fixed at ${r.fixedVolume} GB for ${r.name}. This cannot be changed on the order form.`;
+  if (r.minRoot > 0) bits.push(`Billed at no less than ${r.minRoot} GB.`);
+  if (r.autoDataDisk > 0) bits.push(`A ${r.autoDataDisk} GB data disk is added automatically and billed as storage.`);
+  return bits.join(' ');
+};
+const lockedFixed = id => (cfg, cat) => { const r = productReq(id, cfg, cat); return r.fixedVolume > 0 ? r.fixedVolume : null; };
+
+const SERVICES = [
+  {
+    id: 'compute-instances', category: 'Compute & Containers', name: 'Virtual Machines', badge: 'VM', kind: 'vm',
+    sheet: 'Compute: Instances',
+    desc: 'Pick a flavour and plan, set the root volume and floating IP, and choose how many identical instances to run.',
+    defaults: { flavour: 'High-Tier-1', plan: 'G8S8', volume: 100, floatingIp: 'Yes', scale: 1, hours: null },
+    sections: vmSections('compute-instances')
+  },
+  {
+    id: 'compute-web', category: 'Compute & Containers', name: 'Web Servers', badge: 'Web', kind: 'vm',
+    sheet: 'Compute: Web Servers',
+    desc: 'Pre-configured Apache or Nginx HTTP servers, priced at the VM rate.',
+    defaults: { engine: 'Apache', flavour: 'High-Tier-1', plan: 'G4S8', volume: 50, floatingIp: 'Yes', scale: 1, hours: null },
+    sections: vmSections('compute-web', { variantTitle: 'Web server', variant: { key: 'engine', type: 'seg', label: 'Web server engine', options: cat => names(cat.webServers), hint: (c, cat) => by(cat.webServers, c.engine)?.notes } })
+  },
+  {
+    id: 'compute-fullstack', category: 'Compute & Containers', name: 'Full Stack (LAMP / LEMP)', badge: 'Stack', kind: 'vm',
+    sheet: 'Compute: Full Stack',
+    desc: 'Web server, MySQL and PHP on a single VM. Database and PHP options do not change the price.',
+    defaults: { stack: 'LEMP', flavour: 'High-Tier-1', plan: 'G2S4', volume: 50, floatingIp: 'Yes', scale: 1, hours: null },
+    sections: vmSections('compute-fullstack', { variantTitle: 'Stack', variant: { key: 'stack', type: 'seg', label: 'Stack type', options: cat => names(cat.fullStacks), hint: (c, cat) => by(cat.fullStacks, c.stack)?.notes }, volumeHint: 'The database and web server share this volume.' })
+  },
+  {
+    id: 'compute-mk8s', category: 'Compute & Containers', name: 'Self-Managed Kubernetes', badge: 'MK8S', kind: 'k8s-self',
+    sheet: 'Compute: Self-Managed K8s',
+    desc: 'Customer-managed cluster. Priced as master nodes plus worker nodes plus one floating IP.',
+    defaults: { flavour: 'High-Tier-1', masterPlan: 'G2S2', masterVolume: 50, masterCount: 1, floatingIp: 'Yes', workerPlan: 'G4S8', workerVolume: 100, workerCount: 1, hours: null },
+    sections: [
+      { title: 'Flavour', fields: [F.flavour()] },
+      {
+        title: 'Master nodes', fields: [
+          F.plan('masterPlan', 'Master plan', k8sPlanReq, 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB).'),
+          F.volume({ key: 'masterVolume', label: 'Master root volume' }),
+          F.count('masterCount', 'Master node count', { max: 9, sliderMax: 9, hint: 'Use 1 for a single master, or 3 or more for high availability (needs a VIP).' }),
+          F.floatingIp()
+        ]
+      },
+      {
+        title: 'Worker nodes', fields: [
+          F.plan('workerPlan', 'Worker plan', k8sPlanReq, 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB).'),
+          F.volume({ key: 'workerVolume', label: 'Worker root volume' }),
+          F.count('workerCount', 'Worker node count', { min: 0, max: 200, sliderMax: 32, hint: 'Set to 0 for a single-node cluster.' })
+        ]
+      },
+      { title: 'Usage', fields: [F.hours()] }
+    ]
+  },
+  {
+    id: 'compute-mks', category: 'Compute & Containers', name: 'Managed Kubernetes', badge: 'MKS', kind: 'k8s-managed',
+    sheet: 'Compute: Managed K8s',
+    desc: 'MTN-run control plane with a single master or a three-master HA layout. Markups and the control plane fee come from the rate catalog.',
+    defaults: { flavour: 'High-Tier-1', layout: 'Single-Master', masterPlan: 'G2S2', masterVolume: 50, workerPlan: 'G4S8', workerVolume: 100, workerCount: 3, hours: null },
+    sections: [
+      {
+        title: 'Cluster', fields: [
+          F.flavour(),
+          { key: 'layout', type: 'seg', label: 'Control plane layout', options: cat => names(cat.k8sLayouts), hint: (c, cat) => { const l = by(cat.k8sLayouts, c.layout); return l ? `${l.masterNodes} master node${l.masterNodes > 1 ? 's' : ''}. ${l.notes || ''}` : ''; } }
+        ]
+      },
+      { title: 'Master nodes', fields: [F.plan('masterPlan', 'Master plan', k8sPlanReq, 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB).'), F.volume({ key: 'masterVolume', label: 'Master root volume' })] },
+      {
+        title: 'Worker nodes', fields: [
+          F.plan('workerPlan', 'Worker plan', k8sPlanReq, 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB).'),
+          F.volume({ key: 'workerVolume', label: 'Worker root volume' }),
+          F.count('workerCount', 'Worker node count', { min: 0, max: 200, sliderMax: 32 })
+        ]
+      },
+      { title: 'Usage', fields: [F.hours()] }
+    ]
+  },
+  {
+    id: 'db-self', category: 'Databases', name: 'Self-Managed Databases', badge: 'DB VM', kind: 'vm',
+    sheet: 'Databases: Self-Managed',
+    desc: 'MySQL, PostgreSQL, MariaDB or MongoDB on a VM you manage. Priced at the VM rate.',
+    defaults: { engine: 'MySQL', flavour: 'High-Tier-1', plan: 'G2S4', volume: 50, floatingIp: 'Yes', scale: 1, hours: null },
+    sections: vmSections('db-self', { variantTitle: 'Database', variant: { key: 'engine', type: 'seg', label: 'Database engine', options: cat => names(cat.selfDbEngines), hint: (c, cat) => by(cat.selfDbEngines, c.engine)?.notes }, volumeLabel: 'Database volume' })
+  },
+  {
+    id: 'db-managed', category: 'Databases', name: 'Managed Databases', badge: 'HA DB', kind: 'db-managed',
+    sheet: 'Databases: Managed',
+    desc: 'Managed PostgreSQL or MySQL. Priced per node for compute and storage, with read replicas for clusters.',
+    defaults: { engine: 'PostgreSQL', flavour: 'High-Tier-1', plan: 'G2S2', volumePerNode: 50, nodes: 3, hours: null },
+    sections: [
+      { title: 'Engine', fields: [{ key: 'engine', type: 'seg', label: 'Database engine', options: cat => names(cat.managedDbEngines), hint: (c, cat) => by(cat.managedDbEngines, c.engine)?.notes }] },
+      { title: 'Compute', fields: [F.flavour(), F.plan('plan', 'Plan per node', () => ({ vcpu: 0, ram: 0, label: '' }), 'Every node uses this plan.')] },
+      {
+        title: 'Cluster and storage', fields: [
+          {
+            key: 'nodes', type: 'seg', numeric: true, label: 'Number of nodes',
+            options: cat => [{ value: 1, label: '1 node (single)' }, { value: cat.managedDb.smallestClusterNodes, label: `${cat.managedDb.smallestClusterNodes} nodes (cluster)` }],
+            hint: (c, cat) => Number(c.nodes) === 1 ? 'A single primary node.' : `One primary plus ${Number(c.nodes) - 1} read replicas with read endpoints. A 2-node cluster is not offered.`
+          },
+          F.volume({ key: 'volumePerNode', min: 0, label: 'Volume per node', hint: (c, cat) => `Billed at no less than ${cat.managedDb.minStoragePerNode} GB per node.` })
+        ]
+      },
+      { title: 'Usage', fields: [F.hours()] }
+    ]
+  },
+  {
+    id: 'msg-mq', category: 'Messaging & Streaming', name: 'Managed MQ (RabbitMQ)', badge: 'MQ', kind: 'mq',
+    sheet: 'Messaging: Managed MQ',
+    desc: 'Managed RabbitMQ as a single node or a cluster.',
+    defaults: { engine: 'RabbitMQ', flavour: 'High-Tier-1', plan: 'G2S8', volumePerNode: 50, nodes: 1, hours: null },
+    sections: [
+      { title: 'Engine', fields: [{ key: 'engine', type: 'seg', label: 'Messaging engine', options: cat => names(cat.mqEngines), hint: (c, cat) => by(cat.mqEngines, c.engine)?.notes }] },
+      { title: 'Compute', fields: [F.flavour(), F.plan('plan', 'Plan per node', () => ({ vcpu: 0, ram: 0, label: '' }))] },
+      {
+        title: 'Cluster and storage', fields: [
+          F.count('nodes', 'Number of nodes', { max: 15, sliderMax: 9, hint: (c, cat) => `Use 1 node, or ${cat.mq.smallestClusterNodes} or more for a cluster. A 2-node cluster is not offered.` }),
+          F.volume({ key: 'volumePerNode', min: 0, label: 'Root volume per node' })
+        ]
+      },
+      { title: 'Usage', fields: [F.hours()] }
+    ]
+  },
+  {
+    id: 'stream-kafka', category: 'Messaging & Streaming', name: 'Managed Streaming (Kafka)', badge: 'Kafka', kind: 'vm',
+    sheet: 'Streaming: Managed Kafka',
+    desc: 'Managed Apache Kafka.',
+    defaults: { engine: 'Kafka', flavour: 'High-Tier-1', plan: 'G4S8', volume: 100, floatingIp: 'No', scale: 1, hours: null },
+    sections: vmSections('stream-kafka', { variantTitle: 'Engine', variant: { key: 'engine', type: 'seg', label: 'Streaming engine', options: cat => names(cat.streaming), hint: (c, cat) => by(cat.streaming, c.engine)?.notes }, volumeHint: volHintProduct('stream-kafka'), planHint: 'Order page recommends G4S8.' })
+  },
+  {
+    id: 'storage-object', category: 'Storage', name: 'Object Storage', badge: 'S3', kind: 'storage-object',
+    sheet: 'Storage: Object Storage',
+    desc: 'S3-compatible storage priced by GB stored, billed hourly, daily or monthly.',
+    defaults: { volume: 500, billingModel: 'Monthly', duration: 1 },
+    sections: [
+      {
+        title: 'Storage', fields: [
+          { key: 'volume', type: 'number', label: 'Data stored', unit: 'GB', min: 1, max: 10000000, sliderMax: 10000, step: 10, integer: true },
+          { key: 'billingModel', type: 'seg', label: 'Billing model', options: cat => cat.objectRates.map(r => ({ value: r.name, label: r.name })), hint: (c, cat) => { const r = by(cat.objectRates, c.billingModel); return r ? `${rate(r.rate)} per GB per ${{ Hourly: 'hour', Daily: 'day', Monthly: 'month' }[c.billingModel] || 'period'}.` : ''; } },
+          { key: 'duration', type: 'number', label: 'Duration', unitFn: c => ({ Hourly: 'hours', Daily: 'days', Monthly: 'months' }[c.billingModel] || 'periods'), min: 1, max: 1000, sliderMax: 36, step: 1, integer: true, hint: 'How many billing periods to price.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'storage-file', category: 'Storage', name: 'File Storage (NFS / SMB)', badge: 'NAS', kind: 'storage-file',
+    sheet: 'Storage: File Storage',
+    desc: 'Managed NFS and SMB shares priced by provisioned quota.',
+    defaults: { protocol: 'NFS', volume: 10, billingModel: 'Monthly', duration: 1 },
+    sections: [
+      {
+        title: 'Share', fields: [
+          { key: 'protocol', type: 'seg', label: 'File protocol', options: cat => names(cat.fileRates) },
+          { key: 'volume', type: 'number', label: 'Quota size', unit: 'GB', min: 1, max: 10000000, sliderMax: 10000, step: 10, integer: true, hint: 'The storage limit of the volume export.' },
+          { key: 'billingModel', type: 'seg', label: 'Billing model', options: () => ['Hourly', 'Daily', 'Monthly'].map(m => ({ value: m, label: m })) },
+          { key: 'duration', type: 'number', label: 'Duration', unitFn: c => ({ Hourly: 'hours', Daily: 'days', Monthly: 'months' }[c.billingModel] || 'periods'), min: 1, max: 1000, sliderMax: 36, step: 1, integer: true, hint: 'How many billing periods to price.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'sec-fortinet', category: 'Security & Networking', name: 'Fortinet Appliances (BYOL)', badge: 'BYOL', kind: 'vm',
+    sheet: 'Security: Fortinet',
+    desc: 'FortiManager, FortiADC, FortiWeb or FortiAnalyzer. You bring the licence; MTN charges for the VM, storage and floating IP.',
+    defaults: { product: 'FortiManager (BYOL)', flavour: 'High-Tier-1', plan: 'G4S8', volume: 500, floatingIp: 'Yes', scale: 1, hours: null },
+    sections: vmSections('sec-fortinet', { variantTitle: 'Product', variant: { key: 'product', type: 'select', label: 'Fortinet product', options: cat => names(cat.fortinet), hint: (c, cat) => by(cat.fortinet, c.product)?.notes }, volumeHint: volHintProduct('sec-fortinet') })
+  },
+  {
+    id: 'sec-vpn', category: 'Security & Networking', name: 'VPN Services', badge: 'VPN', kind: 'vm',
+    sheet: 'Security: VPN',
+    desc: 'Site-to-Site VPN (fixed 50 GB volume) or WireGuard SSL client VPN, both run as VM appliances.',
+    defaults: { service: 'Site-to-Site VPN', flavour: 'High-Tier-1', plan: 'G2S4', volume: 50, floatingIp: 'Yes', scale: 1, hours: null },
+    sections: vmSections('sec-vpn', { variantTitle: 'Service', variant: { key: 'service', type: 'seg', label: 'VPN service', options: cat => names(cat.network), hint: (c, cat) => by(cat.network, c.service)?.notes }, volumeHint: volHintProduct('sec-vpn'), volumeLocked: lockedFixed('sec-vpn'), scaleLabel: 'Number of VPN instances' })
+  },
+  {
+    id: 'sec-warpgate', category: 'Security & Networking', name: 'Warpgate Bastion Host', badge: 'PAM', kind: 'vm',
+    sheet: 'Security: Warpgate Bastion',
+    desc: 'Identity-aware SSH, HTTPS, MySQL and PostgreSQL bastion host. Open source, so MTN charges for the VM, storage and floating IP.',
+    defaults: { flavour: 'High-Tier-1', plan: 'G2S4', volume: 50, floatingIp: 'No', scale: 1, hours: null },
+    sections: vmSections('sec-warpgate', { volumeHint: 'No minimum is shown on the order page.' })
+  },
+  {
+    id: 'sec-wazuh', category: 'Security & Networking', name: 'SIEM (Wazuh)', badge: 'SIEM', kind: 'vm',
+    sheet: 'Security: SIEM (Wazuh)',
+    desc: 'Wazuh security platform. Open source, so MTN charges for the VM, storage and floating IP.',
+    defaults: { flavour: 'High-Tier-1', plan: 'G4S8', volume: 100, floatingIp: 'No', scale: 1, hours: null },
+    sections: vmSections('sec-wazuh', { volumeHint: volHintProduct('sec-wazuh'), planHint: 'Wazuh SIEM recommends G4S8.' })
+  },
+  {
+    id: 'web-wordpress', category: 'Web Hosting', name: 'WordPress Hosting', badge: 'CMS', kind: 'vm',
+    sheet: 'Web Hosting: WordPress',
+    desc: 'WordPress with a web server, MySQL and PHP on one VM. Database, PHP and port options do not change the price.',
+    defaults: { webServer: 'Apache', flavour: 'High-Tier-1', plan: 'G2S4', volume: 50, floatingIp: 'Yes', scale: 1, hours: null },
+    sections: vmSections('web-wordpress', { variantTitle: 'Web server', variant: { key: 'webServer', type: 'seg', label: 'Web server type', options: cat => names(cat.webServers), hint: (c, cat) => by(cat.webServers, c.webServer)?.notes }, volumeHint: 'The database and web server share this volume.' })
+  }
+];
+
+// Every service gets a pricing-model choice, shown only while the service is eligible in the rate catalog.
+SERVICES.forEach(s => { s.defaults.commitment = 'On-demand'; s.sections.push({ title: 'Pricing model', fields: [F.commitment()] }); });
+// Commitment discounts cover compute only, so services with no compute (object and file storage) never offer them.
+const hasCompute = svc => !String(svc.kind).startsWith('storage');
+DEFAULT_CATALOG.commitmentEligible = Object.fromEntries(SERVICES.map(s => [s.id, hasCompute(s)]));
+const SERVICE_MAP = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+const isEligible = (svcId, cat) => hasCompute(SERVICE_MAP[svcId]) && cat.commitmentEligible?.[svcId] !== false;
+// A commitment term (months > 0) on an eligible service is priced for the full month, whatever custom hours were typed.
+const isCommitted = (svc, c, cat) => { const t = by(cat.commitments, c.commitment); return !!t && t.months > 0 && isEligible(svc.id, cat); };
+const visibleFields = (svc, cat) => allFields(svc).filter(f => !f.available || f.available(svc, cat));
+const allFields = svc => svc.sections.flatMap(s => s.fields);
+const rangeOf = (f, cat) => ({
+  min: typeof f.min === 'function' ? f.min(cat) : (f.min ?? 0),
+  max: typeof f.max === 'function' ? f.max(cat) : (f.max ?? Infinity)
+});
+
+/* Clamp every numeric field into its allowed range so a half-typed value never breaks the maths. */
+function sanitizeCfg(svc, cfg, cat) {
+  const c = { ...svc.defaults, ...cfg };
+  for (const f of allFields(svc)) {
+    if (f.type !== 'number' && f.type !== 'hours') continue;
+    if (f.type === 'hours' && (c[f.key] == null || c[f.key] === '')) { c[f.key] = null; continue; }
+    const { min, max } = rangeOf(f, cat);
+    let v = Number(c[f.key]);
+    if (!Number.isFinite(v)) v = min;
+    v = Math.min(max, Math.max(min, v));
+    if (f.integer) v = Math.round(v);
+    c[f.key] = v;
+  }
+  for (const f of allFields(svc)) {
+    if (f.type === 'seg' && f.numeric) c[f.key] = Number(c[f.key]);
+  }
+  return c;
+}
+
+/* ==========================================================================
+   4. CALCULATION ENGINE  (formulas mirror the workbook tabs one-to-one)
+   Every calc returns the same shape:
+   { monthly, hourly, hours, summary, lines[], rows[], issues[], extras[], comparisons? }
+   `lines` is a fixed list per service so the cost bar can animate in place.
+   ========================================================================== */
+const row = (item, value, how, strong) => ({ item, value, how, strong: !!strong });
+const share = (amount, total) => total > 0 ? amount / total : 0;
+
+function vmExtras(id, c, cat) {
+  const pr = productRow(id, c, cat);
+  switch (id) {
+    case 'compute-web': { const r = by(cat.webServers, c.engine); return { variant: r?.name || c.engine, surcharge: r?.surcharge || 0, label: 'Engine surcharge', mgmt: 0, storMarkup: 0 }; }
+    case 'compute-fullstack': { const r = by(cat.fullStacks, c.stack); return { variant: r?.name || c.stack, surcharge: r?.surcharge || 0, label: 'Stack surcharge', mgmt: 0, storMarkup: 0 }; }
+    case 'db-self': { const r = by(cat.selfDbEngines, c.engine); return { variant: r?.name || c.engine, surcharge: r?.surcharge || 0, label: 'Engine surcharge', mgmt: 0, storMarkup: 0 }; }
+    case 'web-wordpress': { const r = by(cat.webServers, c.webServer); return { variant: `WordPress on ${r?.name || c.webServer}`, surcharge: (r?.surcharge || 0) + cat.wordpress.appSurcharge, label: 'Web server and WordPress surcharge', mgmt: 0, storMarkup: 0 }; }
+    case 'stream-kafka': return { variant: pr?.name || '', surcharge: pr?.surcharge || 0, label: 'Engine surcharge', mgmt: cat.streamingSettings.mgmtPremium, storMarkup: cat.streamingSettings.storageMarkup };
+    case 'sec-fortinet': case 'sec-vpn': case 'sec-warpgate': case 'sec-wazuh':
+      return { variant: pr?.name || '', surcharge: pr?.surcharge || 0, label: 'Product surcharge', mgmt: 0, storMarkup: 0 };
+    default: return { variant: '', surcharge: 0, label: 'Surcharge', mgmt: 0, storMarkup: 0 };
+  }
+}
+
+function calcVm(svc, c, cat) {
+  const inp = cat.inputs;
+  const flv = flavourOf(c.flavour, cat), pln = planOf(c.plan, cat);
+  const hours = effHours(c, cat), scale = c.scale;
+  const req = productReq(svc.id, c, cat), ex = vmExtras(svc.id, c, cat);
+
+  const planOk = pln.vcpu >= req.minVcpu && pln.ram >= req.minRam;
+  const rootBill = req.fixedVolume > 0 ? req.fixedVolume : Math.max(c.volume, req.minRoot);
+  const totalVol = rootBill + req.autoDataDisk;
+  const storRate = flv.storageRate * (1 + ex.storMarkup);
+
+  const bareHr = pln.vcpu * flv.vcpuRate + pln.ram * flv.ramRate;
+  const computeHr = bareHr * (1 + ex.mgmt) + ex.surcharge;
+  const computeMo = computeHr * hours;
+  const storageMo = totalVol * storRate * hours;
+  const fipMo = c.floatingIp === 'Yes' ? inp.floatingIpRatePerHour * hours : 0;
+  const perInstance = computeMo + storageMo + fipMo;
+  const monthly = perInstance * scale;
+
+  const issues = [];
+  if (!planOk) issues.push({ level: 'error', field: 'plan', msg: `${pln.id} is below the ${req.name} minimum. Choose a plan with at least ${req.minVcpu} vCPU and ${req.minRam} GB RAM.` });
+  if (req.fixedVolume === 0 && req.minRoot > 0 && c.volume < req.minRoot) issues.push({ level: 'info', msg: `Volume is billed at the ${req.name} minimum of ${req.minRoot} GB.` });
+
+  // Management premium and engine surcharge are not shown. They are folded into the compute rates so every figure still adds up.
+  const k = bareHr > 0 ? computeHr / bareHr : 1;
+  const rows = [
+    row('vCPU and RAM (from plan)', `${pln.vcpu} vCPU / ${pln.ram} GB`, `Plan ${pln.id} from the plan catalog`),
+    row('Unit rates', `${rate(flv.vcpuRate * k)} / ${rate(flv.ramRate * k)} / ${rate(flv.storageRate * (1 + ex.storMarkup))}`, `vCPU-hr, RAM GB-hr and disk GB-hr for flavour ${flv.name}`)
+  ];
+  if (req.name) rows.push(row('Product minimum', `${req.minVcpu} vCPU / ${req.minRam} GB`, planOk ? 'Plan meets the minimum' : 'Plan is below the minimum'));
+  rows.push(
+    row('Compute per hour', money(computeHr), 'vCPU × vCPU rate + RAM × RAM rate'),
+    row('Compute per month', money(computeMo), `Compute per hour × ${num(hours)} hours`),
+    row('Billable volume', `${num(totalVol)} GB`, req.autoDataDisk ? `${num(rootBill)} GB root + ${num(req.autoDataDisk)} GB auto data disk` : (req.fixedVolume ? 'Fixed volume' : `${num(rootBill)} GB root volume`)),
+    row('Storage per month', money(storageMo), `${num(totalVol)} GB × storage rate × ${num(hours)} hours`),
+    row('Floating IP per month', money(fipMo), c.floatingIp === 'Yes' ? `IP rate × ${num(hours)} hours` : 'No floating IP'),
+    row('Per-instance subtotal', money(perInstance), 'Compute + storage + floating IP', true),
+    row(`Grand total (× ${scale} instance${scale > 1 ? 's' : ''})`, money(monthly), 'Per-instance subtotal × number of instances', true)
+  );
+
+  return {
+    monthly, hourly: hours > 0 ? monthly / hours : 0, hours,
+    summary: [ex.variant, `${scale > 1 ? scale + ' × ' : ''}${pln.id} (${pln.vcpu} vCPU, ${pln.ram} GB)`, `${num(totalVol)} GB disk`, c.floatingIp === 'Yes' ? 'public IP' : ''].filter(Boolean).join(', '),
+    lines: [
+      { label: 'Compute (vCPU and RAM)', amount: computeMo * scale, share: share(computeMo, perInstance) },
+      { label: 'Storage', amount: storageMo * scale, share: share(storageMo, perInstance) },
+      { label: 'Floating IP', amount: fipMo * scale, share: share(fipMo, perInstance) }
+    ],
+    rows, issues,
+    extras: scale > 1 ? [{ label: 'Per instance', amount: perInstance, compute: computeMo }] : []
+  };
+}
+
+function calcK8sSelf(svc, c, cat) {
+  const inp = cat.inputs, flv = flavourOf(c.flavour, cat);
+  const mP = planOf(c.masterPlan, cat), wP = planOf(c.workerPlan, cat);
+  const hours = effHours(c, cat), mN = c.masterCount, wN = c.workerCount;
+
+  const mCompHr = mP.vcpu * flv.vcpuRate + mP.ram * flv.ramRate, mStorHr = c.masterVolume * flv.storageRate;
+  const wCompHr = wP.vcpu * flv.vcpuRate + wP.ram * flv.ramRate, wStorHr = c.workerVolume * flv.storageRate;
+  const mComp = mCompHr * mN * hours, mStor = mStorHr * mN * hours;
+  const wComp = wCompHr * wN * hours, wStor = wStorHr * wN * hours;
+  const fip = c.floatingIp === 'Yes' ? inp.floatingIpRatePerHour * hours : 0;
+  const monthly = mComp + mStor + wComp + wStor + fip;
+
+  const issues = [];
+  if (mP.vcpu < 2 || mP.ram < 2) issues.push({ level: 'error', field: 'masterPlan', msg: 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB) for master nodes.' });
+  if (wN > 0 && (wP.vcpu < 2 || wP.ram < 2)) issues.push({ level: 'error', field: 'workerPlan', msg: 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB) for worker nodes.' });
+  if (mN >= 3) issues.push({ level: 'info', msg: 'High-availability masters need a VIP. One floating IP covers the whole cluster.' });
+
+  return {
+    monthly, hourly: hours > 0 ? monthly / hours : 0, hours,
+    summary: `${mN} master (${mP.id}) + ${wN} worker (${wP.id})`,
+    lines: [
+      { label: 'Worker compute', amount: wComp, share: share(wComp, monthly) },
+      { label: 'Master compute', amount: mComp, share: share(mComp, monthly) },
+      { label: 'Worker storage', amount: wStor, share: share(wStor, monthly) },
+      { label: 'Master storage', amount: mStor, share: share(mStor, monthly) },
+      { label: 'Floating IP', amount: fip, share: share(fip, monthly) }
+    ],
+    rows: [
+      row('Master compute per hour per node', money(mCompHr), `${mP.vcpu} vCPU × ${rate(flv.vcpuRate)} + ${mP.ram} GB × ${rate(flv.ramRate)}`),
+      row(`Master compute (${mN} × ${mP.id})`, money(mComp), `Compute per hour × ${mN} nodes × ${num(hours)} hours`),
+      row(`Master storage (${mN} × ${num(c.masterVolume)} GB)`, money(mStor), `Volume × storage rate × ${mN} nodes × ${num(hours)} hours`),
+      row('Master nodes total', money(mComp + mStor), 'Compute + storage', true),
+      row('Worker compute per hour per node', money(wCompHr), `${wP.vcpu} vCPU × ${rate(flv.vcpuRate)} + ${wP.ram} GB × ${rate(flv.ramRate)}`),
+      row(`Worker compute (${wN} × ${wP.id})`, money(wComp), `Compute per hour × ${wN} nodes × ${num(hours)} hours`),
+      row(`Worker storage (${wN} × ${num(c.workerVolume)} GB)`, money(wStor), `Volume × storage rate × ${wN} nodes × ${num(hours)} hours`),
+      row('Worker nodes total', money(wComp + wStor), 'Compute + storage', true),
+      row('Floating IP', money(fip), 'One IP for the whole cluster. Zero when the IP rate is zero.'),
+      row('Grand total', money(monthly), 'Masters + workers + floating IP', true)
+    ],
+    issues, extras: []
+  };
+}
+
+function calcK8sManaged(svc, c, cat) {
+  const flv = flavourOf(c.flavour, cat), lay = by(cat.k8sLayouts, c.layout) || cat.k8sLayouts[0];
+  const mP = planOf(c.masterPlan, cat), wP = planOf(c.workerPlan, cat);
+  const hours = effHours(c, cat), mN = lay.masterNodes, wN = c.workerCount;
+
+  const vRate = flv.vcpuRate * (1 + lay.vcpuMarkup), rRate = flv.ramRate * (1 + lay.ramMarkup);
+  const mCompHr = mP.vcpu * vRate + mP.ram * rRate, mStorHr = c.masterVolume * flv.storageRate;
+  const wCompHr = wP.vcpu * vRate + wP.ram * rRate, wStorHr = c.workerVolume * flv.storageRate;
+  const mComp = mCompHr * mN * hours, mStor = mStorHr * mN * hours;
+  const wComp = wCompHr * wN * hours, wStor = wStorHr * wN * hours;
+  const cp = lay.controlPlaneFee * hours;
+  const monthly = mComp + mStor + wComp + wStor + cp;
+
+  const issues = [];
+  if (mP.vcpu < 2 || mP.ram < 2) issues.push({ level: 'error', field: 'masterPlan', msg: 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB) for master nodes.' });
+  if (wN > 0 && (wP.vcpu < 2 || wP.ram < 2)) issues.push({ level: 'error', field: 'workerPlan', msg: 'Kubernetes needs at least G2S2 (2 vCPU / 2 GB) for worker nodes.' });
+
+  return {
+    monthly, hourly: hours > 0 ? monthly / hours : 0, hours,
+    summary: `${lay.name}: ${mN} master (${mP.id}) + ${wN} worker (${wP.id})`,
+    lines: [
+      { label: 'Worker compute', amount: wComp, share: share(wComp, monthly) },
+      { label: 'Master compute', amount: mComp + cp, share: share(mComp + cp, monthly) },
+      { label: 'Worker storage', amount: wStor, share: share(wStor, monthly) },
+      { label: 'Master storage', amount: mStor, share: share(mStor, monthly) }
+    ],
+    rows: [
+      row('Master nodes (from layout)', String(mN), `Layout ${lay.name}`),
+      row('vCPU rate', rate(vRate), `Rate per vCPU-hour for flavour ${flv.name}`),
+      row('RAM rate', rate(rRate), `Rate per GB-hour for flavour ${flv.name}`),
+      row(`Master compute (${mN} × ${mP.id})`, money(mComp + cp), `${money(mCompHr)}/hr × ${mN} nodes × ${num(hours)} hours`),
+      row(`Master storage (${mN} × ${num(c.masterVolume)} GB)`, money(mStor), `Volume × storage rate × ${mN} nodes × ${num(hours)} hours`),
+      row(`Worker compute (${wN} × ${wP.id})`, money(wComp), `${money(wCompHr)}/hr × ${wN} nodes × ${num(hours)} hours`),
+      row(`Worker storage (${wN} × ${num(c.workerVolume)} GB)`, money(wStor), `Volume × storage rate × ${wN} nodes × ${num(hours)} hours`),
+      row('Grand total', money(monthly), 'Masters + workers', true)
+    ],
+    issues, extras: []
+  };
+}
+
+function calcDbManaged(svc, c, cat) {
+  const flv = flavourOf(c.flavour, cat), pln = planOf(c.plan, cat), s = cat.managedDb;
+  const hours = effHours(c, cat), nodes = c.nodes;
+  const sur = by(cat.managedDbEngines, c.engine)?.surcharge || 0;
+
+  let raw = s.premiumStart;
+  if (pln.vcpu > 0 && s.smallAnchorVcpu > 0 && s.largeAnchorVcpu > 0 && s.largeAnchorVcpu !== s.smallAnchorVcpu) {
+    raw = s.premiumStart - (s.premiumStart - s.premiumEnd) * Math.log(pln.vcpu / s.smallAnchorVcpu) / Math.log(s.largeAnchorVcpu / s.smallAnchorVcpu);
+  }
+  const prem = Math.max(s.premiumEnd, Math.min(s.premiumStart, raw));
+
+  const bareHr = pln.vcpu * flv.vcpuRate + pln.ram * flv.ramRate;
+  const mgmtHr = bareHr * prem;
+  const managedHr = bareHr + mgmtHr + sur;
+  const billVol = Math.max(c.volumePerNode, s.minStoragePerNode);
+  const compNode = managedHr * hours, storNode = billVol * flv.storageRate * hours;
+  const replicas = Math.max(0, nodes - 1);
+  const allComp = compNode * (1 + (1 - s.replicaDiscount) * replicas);
+  const allStor = storNode * nodes;
+  const monthly = allComp + allStor;
+
+  const issues = [];
+  if (!(nodes === 1 || nodes >= s.smallestClusterNodes)) issues.push({ level: 'error', field: 'nodes', msg: `Not supported. Choose 1 node or ${s.smallestClusterNodes} nodes.` });
+  if (c.volumePerNode < s.minStoragePerNode) issues.push({ level: 'info', msg: `Volume is billed at the minimum of ${s.minStoragePerNode} GB per node.` });
+
+  return {
+    monthly, hourly: hours > 0 ? monthly / hours : 0, hours,
+    summary: `${c.engine}, ${nodes} node${nodes > 1 ? 's' : ''} × ${pln.id}, ${num(billVol)} GB per node`,
+    lines: [
+      { label: 'Compute (vCPU and RAM)', amount: allComp, share: share(allComp, monthly) },
+      { label: 'Storage', amount: allStor, share: share(allStor, monthly) }
+    ],
+    rows: [
+      row('vCPU and RAM (from plan)', `${pln.vcpu} vCPU / ${pln.ram} GB`, `Plan ${pln.id} from the plan catalog`),
+      row('Compute per hour per node', money(managedHr), `Plan ${pln.id} on flavour ${flv.name}`),
+      row('Billable volume per node', `${num(billVol)} GB`, `Larger of entered volume and the ${s.minStoragePerNode} GB minimum`),
+      row('Compute per node per month', money(compNode), `Managed compute per hour × ${num(hours)} hours`),
+      row('Storage per node per month', money(storNode), `${num(billVol)} GB × storage rate × ${num(hours)} hours`),
+      row('Primary node total', money(compNode + storNode), 'Compute + storage'),
+      row('Read replicas', String(replicas), 'Nodes beyond the primary'),
+      row('Compute, all nodes', money(allComp), 'Primary compute + replica compute'),
+      row('Storage, all nodes', money(allStor), 'Storage per node × nodes'),
+      row('Cluster total', money(monthly), 'Compute + storage', true)
+    ],
+    issues, extras: []
+  };
+}
+
+function calcMq(svc, c, cat) {
+  const flv = flavourOf(c.flavour, cat), pln = planOf(c.plan, cat), s = cat.mq;
+  const hours = effHours(c, cat), nodes = c.nodes;
+  const sur = by(cat.mqEngines, c.engine)?.surcharge || 0;
+
+  const bareHr = pln.vcpu * flv.vcpuRate + pln.ram * flv.ramRate;
+  const mgmtHr = bareHr * s.mgmtPremium;
+  const managedHr = bareHr + mgmtHr + sur;
+  const storRate = flv.storageRate * (1 + s.storageMarkup);
+  const billVol = Math.max(c.volumePerNode, s.minVolumePerNode);
+  const compNode = managedHr * hours, storNode = billVol * storRate * hours;
+  const allComp = compNode * nodes, allStor = storNode * nodes;
+  const monthly = allComp + allStor;
+
+  const issues = [];
+  if (!(nodes === 1 || nodes >= s.smallestClusterNodes)) issues.push({ level: 'error', field: 'nodes', msg: `Not supported. Choose 1 node or at least ${s.smallestClusterNodes} nodes.` });
+
+  return {
+    monthly, hourly: hours > 0 ? monthly / hours : 0, hours,
+    summary: `${c.engine}, ${nodes} node${nodes > 1 ? 's' : ''} × ${pln.id}, ${num(billVol)} GB per node`,
+    lines: [
+      { label: 'Compute (vCPU and RAM)', amount: allComp, share: share(allComp, monthly) },
+      { label: 'Storage', amount: allStor, share: share(allStor, monthly) }
+    ],
+    rows: [
+      row('vCPU and RAM (from plan)', `${pln.vcpu} vCPU / ${pln.ram} GB`, `Plan ${pln.id} from the plan catalog`),
+      row('Compute per hour per node', money(managedHr), `Plan ${pln.id} on flavour ${flv.name}`),
+      row('Storage rate', rate(storRate), `Rate per GB-hour for flavour ${flv.name}`),
+      row('Billable volume per node', `${num(billVol)} GB`, `Larger of entered volume and the ${num(s.minVolumePerNode)} GB minimum`),
+      row('Node total', money(compNode + storNode), 'Compute + storage per node'),
+      row('Cluster compute', money(allComp), `Compute per node × ${nodes} nodes`),
+      row('Cluster storage', money(allStor), `Storage per node × ${nodes} nodes`),
+      row('Cluster total', money(monthly), 'Compute + storage', true)
+    ],
+    issues, extras: []
+  };
+}
+
+function periodHours(row, cat) { return row.hours == null ? cat.inputs.hoursPerMonth : row.hours; }
+
+function calcStorage(svc, c, cat) {
+  const isObj = svc.kind === 'storage-object';
+  const gb = c.volume, model = c.billingModel, duration = c.duration;
+  const mRow = by(cat.objectRates, model) || cat.objectRates[0];
+  const fRow = isObj ? null : (by(cat.fileRates, c.protocol) || cat.fileRates[0]);
+  const ratePer = isObj ? mRow.rate : (fRow[model] ?? 0);
+  const hPer = periodHours(mRow, cat);
+
+  const costPerGb = ratePer * duration, totalHours = hPer * duration;
+  const total = costPerGb * gb;
+  const hourly = totalHours > 0 ? total / totalHours : 0;
+  const monthly = hourly * cat.inputs.hoursPerMonth;
+
+  const comparisons = cat.objectRates.map(m => {
+    const r = isObj ? m.rate : (fRow[m.name] ?? 0);
+    const t = gb * r * (totalHours / periodHours(m, cat));
+    return { model: m.name, total: t, diff: t - total };
+  });
+
+  const unit = { Hourly: 'hour', Daily: 'day', Monthly: 'month' }[model] || 'period';
+  return {
+    monthly, hourly, hours: totalHours,
+    summary: `${num(gb)} GB${isObj ? '' : ' ' + c.protocol}, ${model.toLowerCase()} × ${duration}`,
+    lines: [{ label: isObj ? `Object storage (${num(gb)} GB)` : `${c.protocol} quota (${num(gb)} GB)`, amount: monthly, share: 1 }],
+    rows: [
+      row(`Rate per GB per ${unit}`, rate(ratePer), `Rate catalog, ${isObj ? 'object storage' : c.protocol} ${model}`),
+      row('Hours per billing period', num(hPer), model === 'Monthly' ? 'Follows hours per month in the rate catalog' : 'Rate catalog'),
+      row('Cost per GB', rate(costPerGb), `Rate × ${duration} ${unit}${duration > 1 ? 's' : ''}`),
+      row('Total hours billed', num(totalHours), `${num(hPer)} × ${duration}`),
+      row('Total for the chosen duration', money(total), `${rate(costPerGb)} per GB × ${num(gb)} GB`, true),
+      row('Equivalent per hour', money(hourly), 'Total ÷ total hours billed'),
+      row('Equivalent per month', money(monthly), `Hourly × ${num(cat.inputs.hoursPerMonth)} hours per month`, true)
+    ],
+    issues: [], comparisons,
+    extras: [{ label: `Total for ${duration} ${unit}${duration > 1 ? 's' : ''}`, amount: total }]
+  };
+}
+
+/* Commitment discount: applied per service line, to the compute cost of that line only. Storage, floating IPs and fixed fees stay at list price. */
+const isComputeLine = l => /compute/i.test(l.label);
+function withCommitment(svc, c, cat, r) {
+  const term = by(cat.commitments, c.commitment);
+  const d = term && isEligible(svc.id, cat) ? Math.min(1, Math.max(0, term.discount)) : 0;
+  const list = r.monthly, k = 1 - d;
+  const compute = r.lines.filter(isComputeLine).reduce((s, l) => s + l.amount, 0);
+  const saving = compute * d;
+  r.listMonthly = list; r.discount = d; r.term = d > 0 ? term : null; r.savings = saving;
+  if (d > 0) {
+    r.monthly = list - saving; r.hourly = r.hours > 0 ? r.monthly / r.hours : 0;
+    r.lines.forEach(l => { if (isComputeLine(l)) l.amount *= k; l.share = share(l.amount, r.monthly); });
+    r.rows.push(
+      row('Price before discount', money(list), 'Monthly list price'),
+      row('Compute cost', money(compute), 'Only compute is discounted. Storage and other charges stay at list price.'),
+      row(`Commitment discount (${term.name}, ${pct(d)})`, '-' + money(saving), `Compute cost × ${pct(d)}`),
+      row('Price after discount', money(r.monthly), 'Monthly list price − commitment discount', true)
+    );
+    r.summary += `, ${term.name} commitment`;
+  }
+  r.extras = r.extras.map(x => ({ label: x.label, value: money(x.amount - (x.compute || 0) * d) }));
+  if (d > 0 && term.months > 0) r.extras.push({ label: `Over ${term.name}`, value: money(r.monthly * term.months) });
+  return r;
+}
+
+function calculate(id, rawCfg, cat = APP.catalog) {
+  const svc = SERVICE_MAP[id];
+  const c = sanitizeCfg(svc, rawCfg, cat);
+  if (isCommitted(svc, c, cat)) c.hours = null;
+  let r;
+  switch (svc.kind) {
+    case 'vm': r = calcVm(svc, c, cat); break;
+    case 'k8s-self': r = calcK8sSelf(svc, c, cat); break;
+    case 'k8s-managed': r = calcK8sManaged(svc, c, cat); break;
+    case 'db-managed': r = calcDbManaged(svc, c, cat); break;
+    case 'mq': r = calcMq(svc, c, cat); break;
+    default: r = calcStorage(svc, c, cat);
+  }
+  return withCommitment(svc, c, cat, r);
+}
+/* ==========================================================================
+   5. UTILITIES
+   ========================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const uid = () => 'x' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+
+const ICONS = {
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  dots: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/>',
+  upload: '<path d="M12 16V4"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  move: '<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  print: '<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="9" rx="2"/><path d="M7 14h10v7H7z"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'
+};
+const icon = (n, s = 16) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+function announce(msg) { const el = $('#srLive'); if (el) { el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 30); } }
+
+/* ---------- toasts ---------- */
+function toast(msg, actions = [], ms = 6500) {
+  const host = $('#toasts');
+  while (host.children.length >= 3) host.firstElementChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span class="toast-msg">${esc(msg)}</span>`;
+  let timer;
+  const remove = () => { clearTimeout(timer); el.classList.add('out'); setTimeout(() => el.remove(), 180); };
+  for (const a of actions) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-btn'; b.textContent = a.label;
+    b.addEventListener('click', () => { a.fn(); remove(); });
+    el.append(b);
+  }
+  const x = document.createElement('button');
+  x.type = 'button'; x.className = 'toast-x'; x.setAttribute('aria-label', 'Dismiss'); x.innerHTML = icon('close', 14);
+  x.addEventListener('click', remove);
+  el.append(x);
+  el.addEventListener('mouseenter', () => clearTimeout(timer));
+  el.addEventListener('mouseleave', () => { timer = setTimeout(remove, 2500); });
+  host.append(el);
+  timer = setTimeout(remove, ms);
+}
+
+/* ---------- dialogs ---------- */
+function openDialog({ title, body = '', buttons, wide = false, onOpen }) {
+  const dlg = $('#dlg');
+  return new Promise(resolve => {
+    dlg.className = 'dlg' + (wide ? ' dlg-wide' : '');
+    dlg.innerHTML = `<form method="dialog" class="dlg-card">
+      <h2 class="dlg-title">${esc(title)}</h2>
+      <div class="dlg-body">${body}</div>
+      <div class="dlg-actions">
+        ${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" value="${esc(b.value)}" ${b.cancel ? 'formnovalidate' : ''} ${b.autofocus ? 'autofocus' : ''}>${esc(b.label)}</button>`).join('')}
+      </div></form>`;
+    dlg.returnValue = '';
+    const done = () => {
+      dlg.removeEventListener('close', done);
+      const form = $('form', dlg);
+      resolve({ value: dlg.returnValue, data: form ? Object.fromEntries(new FormData(form)) : {} });
+    };
+    dlg.addEventListener('close', done);
+    dlg.showModal();
+    onOpen?.(dlg);
+  });
+}
+$('#dlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(''); });
+
+const confirmDialog = ({ title, message, confirmLabel = 'Confirm', danger = false }) =>
+  openDialog({
+    title, body: `<p>${esc(message)}</p>`,
+    buttons: [{ label: confirmLabel, value: 'ok', cls: danger ? 'btn-danger' : 'btn-primary' }, { label: 'Cancel', value: '', cancel: true }]
+  }).then(r => r.value === 'ok');
+
+const promptName = ({ title, label, value = '', confirmLabel = 'Save', placeholder = '' }) =>
+  openDialog({
+    title,
+    body: `<label class="label" for="dlgName">${esc(label)}</label><input id="dlgName" name="name" class="text" type="text" required maxlength="80" autocomplete="off" value="${esc(value)}" placeholder="${esc(placeholder)}">`,
+    buttons: [{ label: confirmLabel, value: 'ok', cls: 'btn-primary' }, { label: 'Cancel', value: '', cancel: true }],
+    onOpen: dlg => { const i = $('#dlgName', dlg); i.focus(); i.select(); }
+  }).then(r => (r.value === 'ok' ? (r.data.name || '').trim() || null : null));
+
+/* ---------- floating action menu ---------- */
+let menuEl = null, menuTrigger = null, menuOpenedAt = 0;
+function closeMenu(refocus = false) {
+  if (!menuEl) return;
+  menuEl.remove(); menuEl = null;
+  menuTrigger?.setAttribute('aria-expanded', 'false');
+  if (refocus) menuTrigger?.focus();
+  menuTrigger = null;
+}
+function openMenu(trigger, items) {
+  if (menuEl && menuTrigger === trigger) { closeMenu(); return; }
+  closeMenu();
+  menuTrigger = trigger; menuOpenedAt = Date.now();
+  trigger.setAttribute('aria-expanded', 'true');
+  menuEl = document.createElement('div');
+  menuEl.className = 'menu';
+  menuEl.setAttribute('role', 'menu');
+  menuEl.innerHTML = items.map((it, i) => it.sep ? '<hr>' :
+    `<button type="button" role="menuitem" data-i="${i}" class="${it.danger ? 'danger' : ''}">${it.icon ? icon(it.icon) : ''}<span>${esc(it.label)}</span></button>`).join('');
+  document.body.append(menuEl);
+  const r = trigger.getBoundingClientRect(), w = menuEl.offsetWidth, h = menuEl.offsetHeight;
+  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 4;
+  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+  menuEl.style.left = left + 'px'; menuEl.style.top = top + 'px';
+  $('button', menuEl)?.focus();
+  menuEl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]');
+    if (!b) return;
+    const it = items[Number(b.dataset.i)];
+    closeMenu();
+    it.onClick();
+  });
+  menuEl.addEventListener('keydown', e => {
+    const btns = $$('button', menuEl), i = btns.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
+    else if (e.key === 'Tab') closeMenu();
+  });
+}
+document.addEventListener('click', e => { if (menuEl && !menuEl.contains(e.target) && !menuTrigger?.contains(e.target)) closeMenu(); });
+// A smooth scroll (the "just added" row) can still be running when a menu opens, so give it a moment.
+window.addEventListener('scroll', () => { if (Date.now() - menuOpenedAt > 700) closeMenu(); }, { passive: true });
+window.addEventListener('resize', () => closeMenu());
+
+/* ==========================================================================
+   6. STORE  (estimate + edited rates, saved in this browser)
+   ========================================================================== */
+const STORE_KEY = 'mtn-cloud-calculator/v2';
+const blankEstimate = () => ({ name: 'My estimate', groups: [], items: [] });
+const store = { estimate: blankEstimate(), catalog: clone(DEFAULT_CATALOG), currency: 'NGN', calcOpen: false };
+const ui = { flashId: null };
+
+// IDs end up in attributes and URLs, so imported ones (files, share links) must match a safe pattern.
+const safeId = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v)) ? v : uid();
+function normalizeEstimate(e) {
+  if (!e || typeof e !== 'object') return blankEstimate();
+  const gmap = new Map();
+  const groups = (Array.isArray(e.groups) ? e.groups : []).filter(g => g && typeof g.id === 'string')
+    .map(g => { const id = safeId(g.id); gmap.set(g.id, id); return { id, name: String(g.name || 'Untitled group').slice(0, 80), collapsed: !!g.collapsed }; });
+  const items = (Array.isArray(e.items) ? e.items : []).filter(i => i && SERVICE_MAP[i.serviceId]).map(i => ({
+    id: safeId(i.id),
+    serviceId: i.serviceId,
+    groupId: gmap.get(i.groupId) || null,
+    description: String(i.description || '').slice(0, 100),
+    cfg: { ...SERVICE_MAP[i.serviceId].defaults, ...(i.cfg && typeof i.cfg === 'object' ? i.cfg : {}) }
+  }));
+  return { name: String(e.name || 'My estimate').slice(0, 80), groups, items };
+}
+function normalizeCatalog(saved) {
+  const out = clone(DEFAULT_CATALOG);
+  if (!saved || typeof saved !== 'object') return out;
+  for (const k of Object.keys(out)) {
+    if (saved[k] !== undefined && Array.isArray(saved[k]) === Array.isArray(out[k]) && typeof saved[k] === typeof out[k] && (!Array.isArray(out[k]) || saved[k].length)) out[k] = saved[k];
+  }
+  // Rates saved before surcharges were hidden carry notes that mention them; drop those phrases.
+  const legacy = / ?(No engine surcharge today\.|Priced at the plain VM rate today\.|Added on top of managed compute for each node\. Zero today\.)/g;
+  for (const rows of Object.values(out)) if (Array.isArray(rows)) for (const r of rows) if (r && typeof r.notes === 'string') r.notes = r.notes.replace(legacy, '').trim();
+  return out;
+}
+function loadStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (raw) {
+      store.estimate = normalizeEstimate(raw.estimate);
+      store.catalog = normalizeCatalog(raw.catalog);
+      store.currency = raw.currency === 'USD' ? 'USD' : 'NGN';
+      store.calcOpen = !!raw.calcOpen;
+    }
+  } catch { /* private mode or corrupt data: start fresh */ }
+  APP.catalog = store.catalog; APP.currency = store.currency;
+}
+let saveTimer;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ estimate: store.estimate, catalog: store.catalog, currency: store.currency, calcOpen: store.calcOpen })); } catch { /* storage unavailable */ }
+  }, 200);
+}
+
+function estimateRows() {
+  return store.estimate.items.map(it => ({ it, svc: SERVICE_MAP[it.serviceId], calc: calculate(it.serviceId, it.cfg) }));
+}
+function totalsOf(rows) {
+  const monthly = rows.reduce((s, r) => s + r.calc.monthly, 0);
+  return { monthly, yearly: monthly * 12, hourly: monthly / store.catalog.inputs.hoursPerMonth };
+}
+
+function renderChip() {
+  const rows = estimateRows(), n = rows.length;
+  $('#chipCount').textContent = plural(n, 'service');
+  $('#chipTotal').textContent = money(totalsOf(rows).monthly);
+}
+
+/* Run an estimate mutation, then offer Undo. */
+function mutate(fn, msg) {
+  const snap = JSON.stringify(store.estimate);
+  fn(store.estimate);
+  persist(); renderChip(); render();
+  if (msg) toast(msg, [{ label: 'Undo', fn: () => { store.estimate = JSON.parse(snap); persist(); renderChip(); render(); } }]);
+}
+
+/* ---------- export / import / share ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const slug = s => (s || 'estimate').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'estimate';
+// Guard against spreadsheet formula injection in exported text.
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+
+function exportCsv() {
+  const fx = store.catalog.inputs.fxRate, rows = estimateRows(), e = store.estimate;
+  const head = ['Group', 'Service', 'Description', 'Configuration', 'Pricing model', 'Hours billed', 'List monthly (NGN)', 'Discount', 'Monthly (NGN)', '12 months (NGN)', 'Monthly (USD)'];
+  const lines = [head.map(csvCell).join(',')];
+  const gname = id => e.groups.find(g => g.id === id)?.name || '';
+  for (const r of rows) {
+    const c = r.calc;
+    lines.push([gname(r.it.groupId), r.svc.name, r.it.description, c.summary, c.term ? c.term.name : 'On-demand', c.hours, c.listMonthly.toFixed(2), c.discount ? pct(c.discount) : '', c.monthly.toFixed(2), (c.monthly * 12).toFixed(2), (c.monthly / fx).toFixed(2)].map(csvCell).join(','));
+  }
+  const t = totalsOf(rows), list = rows.reduce((s, r) => s + r.calc.listMonthly, 0);
+  lines.push(['', 'Total', '', '', '', '', list.toFixed(2), '', t.monthly.toFixed(2), t.yearly.toFixed(2), (t.monthly / fx).toFixed(2)].map(csvCell).join(','));
+  lines.push(['', `FX rate: NGN ${fx} per USD (reference only)`].map(csvCell).join(','));
+  download(`${slug(e.name)}.csv`, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+}
+function exportJson() {
+  download(`${slug(store.estimate.name)}.json`, JSON.stringify({ app: 'mtn-cloud-calculator', version: 2, estimate: store.estimate }, null, 2), 'application/json');
+}
+function importJsonFile(file) {
+  const rd = new FileReader();
+  rd.onload = async () => {
+    try {
+      const data = JSON.parse(rd.result);
+      const est = normalizeEstimate(data.estimate || data);
+      if (!est.items.length && !est.groups.length) throw new Error('empty');
+      if (store.estimate.items.length && !(await confirmDialog({ title: 'Replace current estimate?', message: `Importing "${est.name}" replaces the estimate you have open. Export it first if you want to keep it.`, confirmLabel: 'Replace' }))) return;
+      store.estimate = est; persist(); renderChip(); location.hash = '#/estimate'; render();
+      toast(`Imported "${est.name}" with ${plural(est.items.length, 'service')}.`);
+    } catch { toast('That file is not a MTN Cloud estimate export.'); }
+  };
+  rd.readAsText(file);
+}
+
+const b64 = {
+  enc: s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))
+};
+const shareUrl = () => `${location.origin === 'null' ? 'file://' : location.origin}${location.pathname}?e=${b64.enc(JSON.stringify(store.estimate))}#/estimate`;
+
+async function openShare() {
+  // A link built from a local file path only opens on this computer, so offer the file export instead.
+  if (location.protocol === 'file:') {
+    const r = await openDialog({
+      title: 'Share this estimate',
+      body: `<p class="dlg-note">Share links need the calculator to be hosted at a web address. You opened it from a file, so a link would only work on this computer.</p>
+        <p class="dlg-note">Download the estimate and send it to your team. They open the calculator and choose <strong>Export, then Import JSON</strong>.</p>`,
+      buttons: [{ label: 'Download JSON', value: 'json', cls: 'btn-primary' }, { label: 'Close', value: '', cancel: true }]
+    });
+    if (r.value === 'json') exportJson();
+    return;
+  }
+  const url = shareUrl();
+  await openDialog({
+    title: 'Share this estimate',
+    body: `<p class="dlg-note">Anyone with this link opens a copy of your estimate. The link holds configurations only and is priced with the receiver's rates.</p>
+      <label class="label" for="shareUrl">Link</label>
+      <div class="copy-row"><input id="shareUrl" class="text" readonly value="${esc(url)}"><button type="button" class="btn btn-primary" id="copyBtn">Copy link</button></div>`,
+    buttons: [{ label: 'Done', value: 'done', cls: '' }],
+    onOpen: dlg => {
+      const input = $('#shareUrl', dlg);
+      input.select();
+      $('#copyBtn', dlg).addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(url); toast('Link copied to the clipboard.'); }
+        catch { input.select(); document.execCommand?.('copy'); toast('Press Ctrl+C or Cmd+C to copy the selected link.'); }
+      });
+    }
+  });
+}
+
+async function importFromUrl() {
+  const p = new URLSearchParams(location.search).get('e');
+  if (!p) return;
+  history.replaceState(null, '', location.pathname + '#/estimate');
+  try {
+    const est = normalizeEstimate(JSON.parse(b64.dec(p)));
+    if (!est.items.length) return;
+    if (store.estimate.items.length && !(await confirmDialog({ title: 'Open shared estimate?', message: `This link contains "${est.name}" with ${plural(est.items.length, 'service')}. Opening it replaces the estimate you have now.`, confirmLabel: 'Open shared estimate' }))) return;
+    store.estimate = est; persist(); renderChip(); render();
+  } catch { toast('That share link could not be read.'); }
+}
+
+const EXAMPLE = () => {
+  const web = uid(), data = uid();
+  const mk = (serviceId, groupId, description, cfg) => ({ id: uid(), serviceId, groupId, description, cfg: { ...SERVICE_MAP[serviceId].defaults, ...cfg } });
+  return {
+    name: 'Example: customer portal',
+    groups: [{ id: web, name: 'Web tier', collapsed: false }, { id: data, name: 'Data tier', collapsed: false }],
+    items: [
+      mk('compute-web', web, 'Portal front end', { engine: 'Nginx', plan: 'G4S8', volume: 80, scale: 2 }),
+      mk('compute-instances', web, 'Batch worker', { plan: 'G8S16', volume: 200 }),
+      mk('db-managed', data, 'Orders database', { engine: 'PostgreSQL', plan: 'G4S16', volumePerNode: 200, nodes: 3, commitment: '3 years' }),
+      mk('storage-object', data, 'Invoice archive', { volume: 2000, billingModel: 'Monthly', duration: 1 }),
+      mk('sec-vpn', null, 'Office link', { service: 'Site-to-Site VPN' })
+    ]
+  };
+};
+
+/* ==========================================================================
+   7. ROUTER
+   ========================================================================== */
+function parseRoute() {
+  const h = location.hash.slice(1) || '/estimate';
+  const [path, qs] = h.split('?');
+  const parts = path.split('/').filter(Boolean);
+  return { name: parts[0] || 'estimate', arg: parts[1], q: new URLSearchParams(qs || '') };
+}
+const TITLES = { estimate: 'My estimate', add: 'Add service', configure: 'Configure service', rates: 'Rates' };
+let view = null; // current view object { refresh? }
+
+function render() {
+  closeMenu();
+  const r = parseRoute();
+  // A fresh container per render: listeners attached by a view die with it instead of stacking up.
+  const root = document.createElement('div');
+  $('#view').replaceChildren(root);
+  view = null;
+  if (r.name === 'add') viewAdd(root, r);
+  else if (r.name === 'configure') viewConfigure(root, r);
+  else if (r.name === 'rates') viewRates(root);
+  else viewEstimate(root);
+  $$('[data-nav]').forEach(a => a.setAttribute('aria-current', a.dataset.nav === (r.name === 'configure' ? 'add' : r.name) ? 'page' : 'false'));
+}
+function onRouteChange() {
+  render();
+  window.scrollTo(0, 0);
+  const r = parseRoute();
+  const svc = r.name === 'configure' ? SERVICE_MAP[r.arg] : null;
+  document.title = `${svc ? svc.name : (TITLES[r.name] || 'My estimate')} - MTN Cloud pricing calculator`;
+  $('#main').focus({ preventScroll: true });
+  announce(document.title);
+}
+window.addEventListener('hashchange', onRouteChange);
+
+/* ==========================================================================
+   8. VIEW: MY ESTIMATE  (groups, line items, totals)
+   ========================================================================== */
+function viewEstimate(root) {
+  const e = store.estimate, rows = estimateRows(), T = totalsOf(rows);
+  const grouped = new Map(e.groups.map(g => [g.id, []])), loose = [];
+  rows.forEach(r => (r.it.groupId && grouped.has(r.it.groupId) ? grouped.get(r.it.groupId) : loose).push(r));
+  const hasAny = rows.length > 0 || e.groups.length > 0;
+  const saved = rows.reduce((s, r) => s + r.calc.savings, 0);
+
+  const itemRow = r => {
+    const { it, svc, calc } = r;
+    const name = it.description || svc.name;
+    const bad = calc.issues.some(i => i.level === 'error');
+    return `<tr class="item" data-id="${it.id}">
+      <td><div class="it-name">${esc(name)}${calc.discount ? `<span class="badge badge-save">${esc(calc.term.name)}, ${pct(calc.discount)} off</span>` : ''}${bad ? `<span class="badge badge-err" title="This configuration has an issue">Needs attention</span>` : ''}</div>
+        <div class="it-sub">${it.description ? esc(svc.name) + ': ' : ''}${esc(calc.summary)}</div></td>
+      <td class="num">${calc.discount ? `<div class="was">${money(calc.listMonthly)}</div>` : ''}${money(calc.monthly)}</td>
+      <td class="num hide-sm">${money(calc.monthly * 12)}</td>
+      <td class="act"><a class="btn btn-sm" href="#/configure/${svc.id}?edit=${it.id}">Edit<span class="sr-only"> ${esc(name)}</span></a>
+        <button type="button" class="icon-btn" data-act="item-menu" data-id="${it.id}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(name)}">${icon('dots')}</button></td>
+    </tr>`;
+  };
+
+  const groupBody = g => {
+    const list = grouped.get(g.id), sub = list.reduce((s, r) => s + r.calc.monthly, 0);
+    return `<tbody class="grp ${g.collapsed ? 'is-collapsed' : ''}" data-gid="${g.id}">
+      <tr class="grp-row">
+        <td><button type="button" class="grp-toggle" data-act="grp-toggle" data-gid="${g.id}" aria-expanded="${!g.collapsed}">${icon('chevron')}<span class="grp-name">${esc(g.name)}</span><span class="grp-count">${plural(list.length, 'service')}${T.monthly > 0 && sub > 0 ? `, ${(sub / T.monthly * 100).toFixed(0)}% of total` : ''}</span></button></td>
+        <td class="num">${money(sub)}</td><td class="num hide-sm">${money(sub * 12)}</td>
+        <td class="act"><a class="btn btn-sm" href="#/add?group=${g.id}">Add service<span class="sr-only"> to ${esc(g.name)}</span></a>
+          <button type="button" class="icon-btn" data-act="grp-menu" data-gid="${g.id}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for group ${esc(g.name)}">${icon('dots')}</button></td>
+      </tr>
+      ${list.length ? list.map(itemRow).join('') : `<tr class="grp-empty"><td colspan="4">No services in this group yet. <a href="#/add?group=${g.id}">Add a service</a></td></tr>`}
+    </tbody>`;
+  };
+
+  const looseBody = loose.length ? `<tbody class="grp">
+    ${e.groups.length ? `<tr class="grp-row grp-plain"><td colspan="2"><span class="grp-name">Services not in a group</span><span class="grp-count">${plural(loose.length, 'service')}</span></td><td class="num hide-sm"></td><td></td></tr>` : ''}
+    ${loose.map(itemRow).join('')}</tbody>` : '';
+
+  root.innerHTML = `<div class="page">
+    <div class="page-head">
+      <div class="title-block">
+        <h1 class="est-title"><input id="estName" class="title-input" value="${esc(e.name)}" maxlength="80" aria-label="Estimate name" autocomplete="off"></h1>
+        <p class="sub">${hasAny ? `${plural(rows.length, 'service')} in ${plural(e.groups.length, 'group')}.` : 'Build a cost estimate for MTN Cloud services.'} ${APP.currency === 'USD' ? `Shown in USD at ₦${num(store.catalog.inputs.fxRate)} per $1.` : ''}</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn" data-act="add-group">${icon('folder')}Add group</button>
+        <button type="button" class="btn" data-act="pricing-all" ${rows.length ? '' : 'disabled'}>Pricing model</button>
+        <button type="button" class="btn" data-act="export-menu" aria-haspopup="menu" aria-expanded="false">${icon('download')}Export${icon('chevron', 14)}</button>
+        <button type="button" class="btn" data-act="share" ${rows.length ? '' : 'disabled'}>${icon('share')}Share</button>
+        <a class="btn btn-primary" href="#/add">${icon('plus')}Add service</a>
+      </div>
+    </div>
+    ${hasAny ? `
+    <section class="summary" aria-label="Estimate totals">
+      <div class="sum-main"><span class="sum-label">Total monthly cost</span><span class="sum-value">${money(T.monthly)}</span><span class="sum-alt">about ${moneyAlt(T.monthly)}</span></div>
+      <dl class="sum-side">
+        <div><dt>12 months</dt><dd>${money(T.yearly)}</dd></div>
+        <div><dt>Average per hour</dt><dd>${money(T.hourly)}</dd></div>
+        ${saved > 0 ? `<div><dt>Saved by commitments</dt><dd>${money(saved)} a month</dd></div>` : ''}
+        <div><dt>Services</dt><dd>${rows.length}</dd></div>
+      </dl>
+    </section>
+    <div class="card est-card"><table class="est-table">
+      <thead><tr><th scope="col">Service</th><th scope="col" class="num">Monthly</th><th scope="col" class="num hide-sm">12 months</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      ${looseBody}${e.groups.map(groupBody).join('')}
+      <tfoot><tr><th scope="row">Estimate total</th><td class="num">${money(T.monthly)}</td><td class="num hide-sm">${money(T.yearly)}</td><td></td></tr></tfoot>
+    </table></div>
+    <p class="fineprint">Prices exclude taxes. Estimates are saved in this browser and recalculate whenever the rates change. Dollar amounts are for reference at ₦${num(store.catalog.inputs.fxRate)} per $1.</p>
+    ` : `
+    <section class="empty card">
+      <h2>Your estimate is empty</h2>
+      <p>Add the services you plan to run, group them by environment or project, and see the monthly cost update as you configure each one.</p>
+      <div class="empty-actions"><a class="btn btn-primary" href="#/add">${icon('plus')}Add service</a><button type="button" class="btn" data-act="example">Load an example</button></div>
+    </section>`}
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>`;
+
+  if (ui.flashId) {
+    const tr = $(`tr[data-id="${ui.flashId}"]`, root);
+    ui.flashId = null;
+    if (tr) { tr.classList.add('is-new'); tr.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  }
+
+  const itemById = id => e.items.find(i => i.id === id);
+  const nameOf = it => it.description || SERVICE_MAP[it.serviceId].name;
+
+  const moveItem = async it => {
+    const opts = [{ id: '', name: 'No group' }, ...e.groups];
+    const r = await openDialog({
+      title: `Move "${nameOf(it)}"`,
+      body: `<fieldset class="radio-list"><legend class="label">Move to</legend>${opts.map(g => `<label class="radio-row"><input type="radio" name="gid" value="${g.id}" ${(it.groupId || '') === g.id ? 'checked' : ''}><span>${esc(g.name)}</span></label>`).join('')}</fieldset>`,
+      buttons: [{ label: 'Move', value: 'ok', cls: 'btn-primary' }, { label: 'Cancel', value: '', cancel: true }]
+    });
+    if (r.value !== 'ok') return;
+    mutate(est => { const t = est.items.find(i => i.id === it.id); t.groupId = r.data.gid || null; });
+    toast(`Moved "${nameOf(it)}".`);
+  };
+  const removeGroup = async g => {
+    const n = e.items.filter(i => i.groupId === g.id).length;
+    if (!n) { mutate(est => { est.groups = est.groups.filter(x => x.id !== g.id); }, `Removed group "${g.name}".`); return; }
+    const r = await openDialog({
+      title: `Remove "${g.name}"?`,
+      body: `<fieldset class="radio-list"><legend class="label">This group has ${plural(n, 'service')}.</legend>
+        <label class="radio-row"><input type="radio" name="how" value="keep" checked><span>Remove the group and keep its services</span></label>
+        <label class="radio-row"><input type="radio" name="how" value="all"><span>Remove the group and its ${plural(n, 'service')}</span></label></fieldset>`,
+      buttons: [{ label: 'Remove group', value: 'ok', cls: 'btn-danger' }, { label: 'Cancel', value: '', cancel: true }]
+    });
+    if (r.value !== 'ok') return;
+    mutate(est => {
+      if (r.data.how === 'all') est.items = est.items.filter(i => i.groupId !== g.id);
+      else est.items.forEach(i => { if (i.groupId === g.id) i.groupId = null; });
+      est.groups = est.groups.filter(x => x.id !== g.id);
+    }, `Removed group "${g.name}".`);
+  };
+
+  root.addEventListener('input', ev => {
+    if (ev.target.id === 'estName') { e.name = ev.target.value; persist(); }
+  });
+  $('#importFile', root).addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importJsonFile(f); ev.target.value = ''; });
+
+  root.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'add-group') {
+      const name = await promptName({ title: 'Add group', label: 'Group name', placeholder: 'For example, Production', confirmLabel: 'Add group' });
+      if (name) mutate(est => { est.groups.push({ id: uid(), name, collapsed: false }); });
+    } else if (act === 'pricing-all') {
+      const cat = store.catalog, eligible = e.items.filter(i => isEligible(i.serviceId, cat)).length;
+      const r = await openDialog({
+        title: 'Set the pricing model for every service',
+        body: `<p class="dlg-note">${eligible ? `This sets ${plural(eligible, 'eligible service')} at once.` : 'No service in this estimate is eligible for a commitment.'} Each service keeps its own setting, so you can still change one afterwards.</p>
+          <fieldset class="radio-list"><legend class="sr-only">Pricing model</legend>${cat.commitments.map((t, i) => `<label class="radio-row"><input type="radio" name="term" value="${i}" ${i === 0 ? 'checked' : ''}><span>${esc(t.name)}${t.discount > 0 ? ` (${pct(t.discount)} off)` : ''}</span></label>`).join('')}</fieldset>`,
+        buttons: [{ label: 'Apply to all', value: 'ok', cls: 'btn-primary' }, { label: 'Cancel', value: '', cancel: true }]
+      });
+      if (r.value !== 'ok') return;
+      const term = cat.commitments[Number(r.data.term)];
+      mutate(est => { est.items.forEach(i => { if (isEligible(i.serviceId, cat)) i.cfg.commitment = term.name; }); }, `Set ${term.name} on ${plural(eligible, 'service')}.`);
+    } else if (act === 'share') openShare();
+    else if (act === 'example') { store.estimate = EXAMPLE(); persist(); renderChip(); render(); }
+    else if (act === 'export-menu') {
+      openMenu(b, [
+        { label: 'Download CSV', icon: 'download', onClick: exportCsv, disabled: !rows.length },
+        { label: 'Download JSON', icon: 'download', onClick: exportJson },
+        { label: 'Print or save as PDF', icon: 'print', onClick: () => window.print() },
+        { sep: true },
+        { label: 'Import JSON', icon: 'upload', onClick: () => $('#importFile').click() },
+        { label: 'Start a new estimate', icon: 'reset', danger: true, onClick: async () => { if (await confirmDialog({ title: 'Start a new estimate?', message: 'This clears all services and groups in the current estimate. Export it first if you want to keep it.', confirmLabel: 'Clear estimate', danger: true })) mutate(est => { est.name = 'My estimate'; est.groups = []; est.items = []; }, 'Estimate cleared.'); } }
+      ]);
+    } else if (act === 'grp-toggle') {
+      const g = e.groups.find(x => x.id === b.dataset.gid), body = b.closest('tbody');
+      g.collapsed = !g.collapsed; persist();
+      body.classList.toggle('is-collapsed', g.collapsed);
+      b.setAttribute('aria-expanded', String(!g.collapsed));
+    } else if (act === 'grp-menu') {
+      const g = e.groups.find(x => x.id === b.dataset.gid);
+      openMenu(b, [
+        { label: 'Rename group', icon: 'edit', onClick: async () => { const n = await promptName({ title: 'Rename group', label: 'Group name', value: g.name }); if (n) mutate(est => { est.groups.find(x => x.id === g.id).name = n; }); } },
+        { label: 'Clone group', icon: 'copy', onClick: () => mutate(est => { const ng = { id: uid(), name: `${g.name} (copy)`, collapsed: false }; est.groups.push(ng); est.items.filter(i => i.groupId === g.id).forEach(i => est.items.push({ ...clone(i), id: uid(), groupId: ng.id })); }, `Cloned "${g.name}".`) },
+        { sep: true },
+        { label: 'Remove group', icon: 'trash', danger: true, onClick: () => removeGroup(g) }
+      ]);
+    } else if (act === 'item-menu') {
+      const it = itemById(b.dataset.id);
+      openMenu(b, [
+        { label: 'Clone', icon: 'copy', onClick: () => mutate(est => { const idx = est.items.findIndex(i => i.id === it.id); const c = { ...clone(it), id: uid(), description: it.description ? `${it.description} (copy)` : '' }; est.items.splice(idx + 1, 0, c); ui.flashId = c.id; }) },
+        { label: 'Move to group', icon: 'move', onClick: () => moveItem(it) },
+        { sep: true },
+        { label: 'Remove', icon: 'trash', danger: true, onClick: () => mutate(est => { est.items = est.items.filter(i => i.id !== it.id); }, `Removed "${nameOf(it)}".`) }
+      ]);
+    }
+  });
+  view = {};
+}
+
+/* ==========================================================================
+   9. VIEW: ADD SERVICE  (browse and search, then configure)
+   ========================================================================== */
+function viewAdd(root, route) {
+  const gid = route.q.get('group');
+  const grp = store.estimate.groups.find(g => g.id === gid);
+  const qs = grp ? `?group=${grp.id}` : '';
+  root.innerHTML = `<div class="page">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#/estimate">My estimate</a><span aria-hidden="true">/</span><span aria-current="page">Add service</span></nav>
+    <div class="page-head"><div class="title-block"><h1>Add a service</h1>
+      <p class="sub">Pick a service to configure. ${grp ? `It will be added to the group <strong>${esc(grp.name)}</strong>.` : 'You can choose a group on the next step.'}</p></div></div>
+    <div class="picker-bar">
+      <div class="search"><span class="search-ico">${icon('search')}</span><input id="svcSearch" type="search" class="text" placeholder="Search services" aria-label="Search services" autocomplete="off"></div>
+      <div class="chips" role="group" aria-label="Filter by category">
+        <button type="button" class="chip" data-cat="" aria-pressed="true">All</button>
+        ${CATEGORIES.map(c => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')}
+      </div>
+    </div>
+    <p class="count" id="svcCount" aria-live="polite"></p>
+    <div id="svcGrid">
+      ${CATALOG_TREE.map(c => `<section class="svc-cat-sec" data-cat="${esc(c.name)}"><h2 class="svc-cat-title">${esc(c.name)}</h2>
+        ${c.subs.map(sb => `<div class="svc-sub">${sb.name ? `<h3 class="svc-sub-title">${esc(sb.name)}</h3>` : ''}<div class="svc-grid">
+          ${sb.entries.map(e => {
+            const s = SERVICE_MAP[e.svc], open = !!s && !e.unavailable;
+            const href = open ? `#/configure/${s.id}${qs}${e.set ? `${qs ? '&' : '?'}set=${encodeURIComponent(e.set.join(':'))}` : ''}` : '';
+            const tag = e.unavailable ? `<span class="svc-flag">${esc(e.unavailable)}</span>` : '';
+            const desc = e.note || (e.set || !s ? '' : s.desc);
+            return `<${open ? `a href="${href}"` : 'div aria-disabled="true"'} class="svc-card${open ? '' : ' is-off'}" data-text="${esc((e.label + ' ' + c.name + ' ' + sb.name + ' ' + (e.note || '') + ' ' + (s ? s.badge + ' ' + s.desc : '')).toLowerCase())}">
+              <span class="svc-badge">${esc(s ? s.badge : '···')}</span>
+              <span class="svc-body"><span class="svc-name">${esc(e.label)} ${tag}</span>${desc ? `<span class="svc-desc">${esc(desc)}</span>` : ''}</span>
+              ${open ? '<span class="svc-go">Configure</span>' : ''}</${open ? 'a' : 'div'}>`;
+          }).join('')}
+        </div></div>`).join('')}</section>`).join('')}
+    </div>
+    <p class="empty-note" id="svcNone" hidden>No services match your search. Try a different word or choose All.</p>
+  </div>`;
+
+  let cat = '', q = '';
+  const apply = () => {
+    let n = 0;
+    $$('.svc-card', root).forEach(c => {
+      const show = (!cat || c.closest('.svc-cat-sec').dataset.cat === cat) && (!q || c.dataset.text.includes(q));
+      c.hidden = !show; if (show) n++;
+    });
+    $$('.svc-sub', root).forEach(sb => { sb.hidden = !$('.svc-card:not([hidden])', sb); });
+    $$('.svc-cat-sec', root).forEach(sc => { sc.hidden = !$('.svc-card:not([hidden])', sc); });
+    $('#svcCount').textContent = `${plural(n, 'service')}`;
+    $('#svcNone').hidden = n > 0;
+  };
+  $('#svcSearch').addEventListener('input', ev => { q = ev.target.value.trim().toLowerCase(); apply(); });
+  $('.chips', root).addEventListener('click', ev => {
+    const b = ev.target.closest('.chip'); if (!b) return;
+    cat = b.dataset.cat;
+    $$('.chip', root).forEach(c => c.setAttribute('aria-pressed', String(c === b)));
+    apply();
+  });
+  apply();
+  $('#svcSearch').focus({ preventScroll: true });
+  view = {};
+}
+
+/* ==========================================================================
+   10. VIEW: CONFIGURE A SERVICE
+   The form is built once; every change patches values, hints, costs in place,
+   so typing and sliding never lose focus or scroll position.
+   ========================================================================== */
+function fieldHtml(f, cat, cfg) {
+  const lbl = esc(f.label);
+  const slot = `<p class="hint" id="h-${f.key}" data-hint="${f.key}"></p><p class="err" id="e-${f.key}" data-err="${f.key}" hidden></p>`;
+  if (f.type === 'seg') {
+    return `<fieldset class="field" data-wrap="${f.key}"><legend class="label">${lbl}</legend>
+      <div class="seg${f.nowrap ? ' seg-nowrap' : ''}" role="radiogroup">${f.options(cat).map(o => `<label class="seg-opt"><input type="radio" name="f-${f.key}" data-key="${f.key}" value="${esc(o.value)}"><span>${esc(o.label)}</span></label>`).join('')}</div>${slot}</fieldset>`;
+  }
+  if (f.type === 'select') {
+    return `<div class="field" data-wrap="${f.key}"><label class="label" for="f-${f.key}">${lbl}</label>
+      <select id="f-${f.key}" class="select" data-key="${f.key}" aria-describedby="h-${f.key}">${f.options(cat).map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>${slot}</div>`;
+  }
+  if (f.type === 'plan') {
+    const rowsByVcpu = new Map();
+    cat.plans.forEach(p => { if (!rowsByVcpu.has(p.vcpu)) rowsByVcpu.set(p.vcpu, []); rowsByVcpu.get(p.vcpu).push(p); });
+    return `<fieldset class="field field-wide" data-wrap="${f.key}"><legend class="label">${lbl}</legend>
+      <div class="plan-picker" role="radiogroup">${[...rowsByVcpu].map(([v, ps]) => `<div class="plan-row"><span class="plan-vcpu">${v} vCPU</span><div class="plan-opts">${ps.map(p => `<label class="plan-opt" data-plan="${esc(p.id)}"><input type="radio" name="f-${f.key}" data-key="${f.key}" value="${esc(p.id)}"><span class="plan-ram">${p.ram} GB</span><span class="plan-id">${esc(p.id)}</span></label>`).join('')}</div></div>`).join('')}</div>
+      <p class="plan-sel" data-plansel="${f.key}"></p>${slot}</fieldset>`;
+  }
+  // number and hours
+  const { min } = rangeOf(f, cat);
+  const unit = f.unit ? esc(f.unit) : '';
+  const range = f.sliderMax ? `<input type="range" class="range" data-key="${f.key}" min="${min}" max="${f.sliderMax}" step="${f.step || 1}" aria-label="${lbl} slider">` : '';
+  const chips = f.type === 'hours' ? `<div class="chips chips-sm" role="group" aria-label="Usage presets"><button type="button" class="chip" data-hours-chip="full">Full month</button></div>` : '';
+  return `<div class="field" data-wrap="${f.key}"><label class="label" for="f-${f.key}">${lbl}</label>
+    <div class="num-row">${range}<div class="num-box"><input id="f-${f.key}" class="numin" type="number" inputmode="${f.integer ? 'numeric' : 'decimal'}" data-key="${f.key}" min="${min}" step="${f.step || 1}" aria-describedby="h-${f.key} e-${f.key}"><span class="unit" data-unit="${f.key}">${unit}</span></div></div>
+    ${chips}${slot}</div>`;
+}
+
+function viewConfigure(root, route) {
+  const svc = SERVICE_MAP[route.arg];
+  if (!svc) { location.replace('#/add'); return; }
+  const cat = store.catalog, est = store.estimate;
+  const editId = route.q.get('edit');
+  const existing = editId ? est.items.find(i => i.id === editId) : null;
+  if (editId && !existing) { location.replace('#/estimate'); toast('That service is no longer in the estimate.'); return; }
+  if (existing && existing.serviceId !== svc.id) { location.replace(`#/configure/${existing.serviceId}?edit=${existing.id}`); return; }
+
+  const fields = visibleFields(svc, cat);
+  const sections = svc.sections.map(s => ({ ...s, fields: s.fields.filter(f => fields.includes(f)) })).filter(s => s.fields.length);
+  const draft = {
+    cfg: { ...svc.defaults, ...clone(existing ? existing.cfg : svc.defaults) },
+    // A catalogue entry such as "MTN Nginx Web Server" opens the shared calculator with one field preset.
+    description: existing?.description || '',
+    groupId: existing ? existing.groupId : (route.q.get('group') || null),
+    notice: {}
+  };
+  if (draft.groupId && !est.groups.some(g => g.id === draft.groupId)) draft.groupId = null;
+  const preset = !existing && route.q.get('set');
+  if (preset) { const k = preset.indexOf(':'); const key = preset.slice(0, k); if (allFields(svc).some(f => f.key === key)) draft.cfg[key] = preset.slice(k + 1); }
+
+  // Keep option-backed fields valid even if rates were edited since this item was saved.
+  for (const f of fields) {
+    if (f.type === 'seg' || f.type === 'select') {
+      const opts = f.options(cat);
+      if (!opts.some(o => String(o.value) === String(draft.cfg[f.key]))) draft.cfg[f.key] = opts[0]?.value;
+    } else if (f.type === 'plan' && !cat.plans.some(p => p.id === draft.cfg[f.key])) draft.cfg[f.key] = cat.plans[0].id;
+  }
+
+  const backHref = existing ? '#/estimate' : '#/add';
+  root.innerHTML = `<div class="page page-configure">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#/estimate">My estimate</a><span aria-hidden="true">/</span>${existing ? '' : '<a href="#/add">Add service</a><span aria-hidden="true">/</span>'}<span aria-current="page">${esc(svc.name)}</span></nav>
+    <div class="page-head"><div class="title-block"><h1>${existing ? 'Edit' : 'Configure'} ${esc(svc.name)}</h1><p class="sub">${esc(svc.desc)}</p></div></div>
+    <div class="cfg-layout">
+      <div class="cfg-main" id="cfgRoot">
+        <section class="card form-card"><h2 class="sec-title">Estimate details</h2>
+          <div class="grid-2">
+            <div class="field"><label class="label" for="descIn">Description <span class="opt">(optional)</span></label>
+              <input id="descIn" class="text" type="text" maxlength="100" placeholder="For example, Portal front end" autocomplete="off" value="${esc(draft.description)}">
+              <p class="hint">Names this line in your estimate and exports.</p></div>
+            <div class="field"><label class="label" for="grpSel">Group</label><select id="grpSel" class="select"></select>
+              <p class="hint">Groups keep related services together, such as an environment or a project.</p></div>
+          </div></section>
+        ${sections.map(s => `<section class="card form-card"><h2 class="sec-title">${esc(s.title)}</h2><div class="grid-2">${s.fields.map(f => fieldHtml(f, cat, draft.cfg)).join('')}</div></section>`).join('')}
+        <div data-issues class="issues issues-main" aria-live="polite"></div>
+        <section class="card cmp-card" id="cmpCard" hidden><h2 class="sec-title">Compare billing models</h2><p class="hint" id="cmpNote"></p>
+          <div class="tbl-wrap"><table class="calc-table"><thead><tr><th scope="col">Billing model</th><th scope="col" class="num">Total</th><th scope="col" class="num">Difference</th></tr></thead><tbody id="cmpBody"></tbody></table></div></section>
+        <details class="card calc-card" id="calcCard" ${store.calcOpen ? 'open' : ''}><summary><h2 class="sec-title">How this price is calculated</h2><span class="hint">Sheet: ${esc(svc.sheet)}</span></summary>
+          <div class="tbl-wrap"><table class="calc-table"><thead><tr><th scope="col">Item</th><th scope="col" class="num">Value</th><th scope="col">How</th></tr></thead><tbody id="calcBody"></tbody></table></div></details>
+      </div>
+      <aside class="rail" aria-label="Cost summary"><div class="rail-card">
+        <div class="rail-title">${esc(svc.name)}</div>
+        <div class="rail-total" id="rTotal"></div>
+        <div class="rail-sub"><span id="rAlt"></span> <span class="rail-per">per month</span></div>
+        <div class="save-pill" id="rSave" hidden></div>
+        <div class="stack-bar" id="rBar" aria-hidden="true"></div>
+        <ul class="legend" id="rLegend"></ul>
+        <dl class="rail-kv" id="rKv"></dl>
+        <div class="rail-est" id="rEst"></div>
+        <div data-issues class="issues" aria-live="polite"></div>
+        <div class="rail-actions">
+          <button type="button" class="btn btn-primary btn-block" id="btnAdd">${existing ? 'Save changes' : 'Add to my estimate'}</button>
+          <a class="btn btn-ghost btn-block" href="${backHref}">Cancel</a>
+        </div>
+        <p class="rail-why" id="addWhy" hidden></p>
+      </div></aside>
+    </div></div>`;
+
+  const cfgRoot = $('#cfgRoot', root);
+  const wrap = key => $(`[data-wrap="${key}"]`, cfgRoot);
+  const hintOf = f => (typeof f.hint === 'function' ? f.hint(draft.cfg, cat, svc) : f.hint) || '';
+
+  /* group selector */
+  const grpSel = $('#grpSel', root);
+  const fillGroups = () => {
+    grpSel.innerHTML = `<option value="">No group</option>${est.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}<option value="__new">New group…</option>`;
+    grpSel.value = draft.groupId || '';
+  };
+  fillGroups();
+  grpSel.addEventListener('change', async () => {
+    if (grpSel.value !== '__new') { draft.groupId = grpSel.value || null; refresh(); return; }
+    const name = await promptName({ title: 'New group', label: 'Group name', placeholder: 'For example, Production', confirmLabel: 'Create group' });
+    if (name) { const g = { id: uid(), name, collapsed: false }; est.groups.push(g); draft.groupId = g.id; persist(); }
+    fillGroups(); refresh();
+  });
+  $('#descIn', root).addEventListener('input', ev => { draft.description = ev.target.value; });
+
+  /* plan helpers */
+  const bumpPlans = () => {
+    for (const f of fields) {
+      if (f.type !== 'plan' || !f.req) continue;
+      const r = f.req(draft.cfg, cat), p = planOf(draft.cfg[f.key], cat);
+      if (p.vcpu >= r.vcpu && p.ram >= r.ram) continue;
+      const best = cat.plans.filter(q => q.vcpu >= r.vcpu && q.ram >= r.ram).sort((a, b) => a.vcpu - b.vcpu || a.ram - b.ram)[0];
+      if (best) { draft.cfg[f.key] = best.id; draft.notice[f.key] = `Changed to ${best.id} to meet the ${r.label} minimum.`; }
+    }
+  };
+  bumpPlans();
+
+  /* validation of raw (possibly half-typed) numeric values */
+  const fieldErrors = () => {
+    const errs = {};
+    for (const f of fields) {
+      if (f.type !== 'number' && f.type !== 'hours') continue;
+      if (f.locked && f.locked(draft.cfg, cat, svc) != null) continue;
+      const raw = draft.cfg[f.key];
+      if (f.type === 'hours' && raw == null) continue;
+      const { min, max } = rangeOf(f, cat), v = Number(raw);
+      if (raw === '' || !Number.isFinite(v)) errs[f.key] = 'Enter a number.';
+      else if (v < min || v > max) errs[f.key] = max === Infinity ? `Enter ${num(min)} or more.` : `Enter a value from ${num(min)} to ${num(max)}.`;
+      else if (f.integer && !Number.isInteger(v)) errs[f.key] = 'Enter a whole number.';
+    }
+    return errs;
+  };
+
+  const barEl = $('#rBar', root), legendEl = $('#rLegend', root);
+  let lineKeys = '';
+  const issueEls = $$('[data-issues]', root);
+
+  function refresh() {
+    const calc = calculate(svc.id, draft.cfg, cat);
+    const errs = fieldErrors();
+    for (const i of calc.issues) if (i.level === 'error' && i.field && !errs[i.field]) errs[i.field] = i.msg;
+
+    for (const f of fields) {
+      const w = wrap(f.key);
+      const hint = $(`[data-hint="${f.key}"]`, w), err = $(`[data-err="${f.key}"]`, w);
+      const msg = errs[f.key];
+      hint.textContent = draft.notice[f.key] ? `${draft.notice[f.key]} ${hintOf(f)}` : hintOf(f);
+      err.hidden = !msg; err.textContent = msg || '';
+      if (f.type === 'seg') {
+        $$('input[type=radio]', w).forEach(r => { r.checked = r.value === String(draft.cfg[f.key]); });
+      } else if (f.type === 'select') {
+        $('select', w).value = draft.cfg[f.key];
+      } else if (f.type === 'plan') {
+        const r = f.req ? f.req(draft.cfg, cat) : { vcpu: 0, ram: 0 };
+        $$('.plan-opt', w).forEach(l => {
+          const p = planOf(l.dataset.plan, cat), below = p.vcpu < r.vcpu || p.ram < r.ram, input = $('input', l);
+          input.checked = p.id === draft.cfg[f.key];
+          input.disabled = below;
+          l.classList.toggle('is-below', below);
+          l.title = below ? `Below the ${r.label} minimum of ${r.vcpu} vCPU / ${r.ram} GB` : `${p.id}: ${p.vcpu} vCPU, ${p.ram} GB RAM`;
+        });
+        const p = planOf(draft.cfg[f.key], cat), fl = flavourOf(draft.cfg.flavour, cat);
+        $(`[data-plansel="${f.key}"]`, w).innerHTML = `<strong>${esc(p.id)}</strong>: ${p.vcpu} vCPU, ${p.ram} GB RAM, about ${money((p.vcpu * fl.vcpuRate + p.ram * fl.ramRate))} per hour for compute.`;
+      } else {
+        const locked = f.locked ? f.locked(draft.cfg, cat, svc) : null;
+        const shown = locked != null ? locked : (f.type === 'hours' && draft.cfg[f.key] == null ? cat.inputs.hoursPerMonth : draft.cfg[f.key]);
+        $$('[data-key]', w).forEach(inp => {
+          if (inp.matches('input[type=range]')) inp.value = shown === '' ? inp.min : shown;
+          else if (inp !== document.activeElement) inp.value = shown;
+          inp.disabled = locked != null;
+          inp.toggleAttribute('aria-invalid', !!msg);
+        });
+        const unitEl = $(`[data-unit="${f.key}"]`, w);
+        if (f.unitFn) unitEl.textContent = f.unitFn(draft.cfg);
+        if (f.type === 'hours') {
+          $$('[data-hours-chip]', w).forEach(b => { b.disabled = locked != null; b.setAttribute('aria-pressed', String(draft.cfg.hours == null || locked != null)); });
+        }
+      }
+    }
+    // keep range fills in step for the CSS track
+    $$('input[type=range]', cfgRoot).forEach(r => r.style.setProperty('--fill', `${((r.value - r.min) / ((r.max - r.min) || 1)) * 100}%`));
+
+    /* cost rail */
+    const others = est.items.filter(i => !existing || i.id !== existing.id).reduce((s, i) => s + calculate(i.serviceId, i.cfg).monthly, 0);
+    $('#rTotal', root).textContent = money(calc.monthly);
+    $('#rAlt', root).textContent = `about ${moneyAlt(calc.monthly)}`;
+    const sv = $('#rSave', root);
+    sv.hidden = !calc.discount;
+    if (calc.discount) sv.textContent = `${calc.term.name}: ${pct(calc.discount)} off, saves ${money(calc.savings)} a month`;
+    $('#rKv', root).innerHTML = [
+      ...(calc.discount ? [['List price', money(calc.listMonthly)]] : []),
+      ['Per hour', money(calc.hourly)], ['12 months', money(calc.monthly * 12)], ...calc.extras.map(x => [x.label, x.value])
+    ].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    const g = est.groups.find(x => x.id === draft.groupId);
+    $('#rEst', root).innerHTML = `Estimate total with this service<strong>${money(others + calc.monthly)}</strong><span>${existing ? 'Saving replaces the current line.' : (g ? `Goes into ${esc(g.name)}.` : 'Not in a group.')}</span>`;
+
+    const keys = calc.lines.map(l => l.label).join('|');
+    if (keys !== lineKeys) {
+      lineKeys = keys;
+      barEl.innerHTML = calc.lines.map((l, i) => `<span class="bar-seg c${i}" data-i="${i}"></span>`).join('');
+      legendEl.innerHTML = calc.lines.map((l, i) => `<li data-i="${i}"><span class="dot c${i}"></span><span class="lg-label"></span><span class="lg-val"></span><span class="lg-pct"></span></li>`).join('');
+    }
+    calc.lines.forEach((l, i) => {
+      const seg = barEl.children[i], li = legendEl.children[i];
+      seg.style.flexGrow = String(Math.max(0, l.share)); seg.title = l.label;
+      li.classList.toggle('is-zero', l.amount === 0);
+      li.children[1].textContent = l.label; li.children[2].textContent = money(l.amount); li.children[3].textContent = `${(l.share * 100).toFixed(l.share > 0 && l.share < .1 ? 1 : 0)}%`;
+    });
+
+    /* issues */
+    const blockers = Object.keys(errs).length;
+    const notes = calc.issues.filter(i => !(i.level === 'error' && i.field));
+    const html = [...notes.map(i => `<div class="note note-${i.level}">${icon(i.level === 'error' ? 'alert' : 'info')}<span>${esc(i.msg)}</span></div>`),
+      ...Object.entries(errs).map(([k, m]) => { const f = fields.find(x => x.key === k); return `<div class="note note-error">${icon('alert')}<span><strong>${esc(f?.label || k)}:</strong> ${esc(m)}</span></div>`; })].join('');
+    issueEls.forEach(el => { el.innerHTML = html; });
+    const btn = $('#btnAdd', root), why = $('#addWhy', root);
+    btn.disabled = blockers > 0 || notes.some(i => i.level === 'error');
+    why.hidden = !btn.disabled; why.textContent = btn.disabled ? 'Fix the highlighted issue to continue.' : '';
+
+    /* storage comparison */
+    const cmp = $('#cmpCard', root);
+    cmp.hidden = !calc.comparisons;
+    if (calc.comparisons) {
+      $('#cmpNote', root).textContent = `Same volume over the same ${num(calc.hours)} hours.`;
+      $('#cmpBody', root).innerHTML = calc.comparisons.map(c => `<tr class="${c.model === draft.cfg.billingModel ? 'is-sel' : ''}"><th scope="row">${esc(c.model)}${c.model === draft.cfg.billingModel ? ' (selected)' : ''}</th><td class="num">${money(c.total)}</td><td class="num">${Math.abs(c.diff) < 0.005 ? 'Selected' : (c.diff > 0 ? '+' : '') + money(c.diff)}</td></tr>`).join('');
+    }
+    $('#calcBody', root).innerHTML = calc.rows.map(r => `<tr class="${r.strong ? 'strong' : ''}"><th scope="row">${esc(r.item)}</th><td class="num">${esc(r.value)}</td><td class="how">${esc(r.how)}</td></tr>`).join('');
+  }
+  view = { refresh };
+
+  /* events */
+  const syncSiblings = (key, from) => $$(`[data-key="${key}"]`, cfgRoot).forEach(s => { if (s !== from && s.type !== 'radio') s.value = from.value; });
+  cfgRoot.addEventListener('input', ev => {
+    const t = ev.target, key = t.dataset?.key;
+    if (!key || (t.type !== 'number' && t.type !== 'range')) return;
+    draft.cfg[key] = t.value === '' ? '' : Number(t.value);
+    syncSiblings(key, t);
+    delete draft.notice[key];
+    bumpPlans(); refresh();
+  });
+  cfgRoot.addEventListener('change', ev => {
+    const t = ev.target, key = t.dataset?.key;
+    if (!key) return;
+    const f = fields.find(x => x.key === key);
+    if (t.type === 'radio') draft.cfg[key] = f.numeric ? Number(t.value) : t.value;
+    else if (t.tagName === 'SELECT') draft.cfg[key] = t.value;
+    else return;
+    delete draft.notice[key];
+    bumpPlans(); refresh();
+  });
+  cfgRoot.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-hours-chip]');
+    if (!b) return;
+    draft.cfg.hours = null;
+    refresh();
+  });
+  cfgRoot.addEventListener('focusout', ev => {
+    const t = ev.target, key = t.dataset?.key;
+    if (!key || t.type !== 'number') return;
+    const f = fields.find(x => x.key === key);
+    const { min, max } = rangeOf(f, cat);
+    if (draft.cfg[key] === '') { draft.cfg[key] = f.type === 'hours' ? null : (existing?.cfg[key] ?? svc.defaults[key] ?? min); }
+    else if (Number.isFinite(Number(draft.cfg[key]))) draft.cfg[key] = Math.min(max, Math.max(min, f.integer ? Math.round(Number(draft.cfg[key])) : Number(draft.cfg[key])));
+    refresh();
+  });
+  $('#calcCard', root).addEventListener('toggle', ev => { store.calcOpen = ev.target.open; persist(); });
+
+  $('#btnAdd', root).addEventListener('click', () => {
+    const cfgFinal = sanitizeCfg(svc, draft.cfg, cat), desc = draft.description.trim();
+    const g = est.groups.find(x => x.id === draft.groupId);
+    let id;
+    if (existing) { existing.cfg = cfgFinal; existing.description = desc; existing.groupId = g ? g.id : null; id = existing.id; }
+    else { id = uid(); est.items.push({ id, serviceId: svc.id, groupId: g ? g.id : null, description: desc, cfg: cfgFinal }); }
+    persist(); renderChip();
+    ui.flashId = id;
+    location.hash = '#/estimate';
+    toast(existing ? `Saved "${desc || svc.name}".` : `Added "${desc || svc.name}"${g ? ` to ${g.name}` : ''}.`,
+      existing ? [] : [{ label: 'Add another', fn: () => { location.hash = `#/add${g ? '?group=' + g.id : ''}`; } }]);
+  });
+
+  refresh();
+}
+
+/* ==========================================================================
+   11. VIEW: RATES  (the Inputs and Flavours & Plans sheets, editable)
+   ========================================================================== */
+const PRODUCT_COLS = [
+  { key: 'name', label: 'Product', type: 'text' },
+  { key: 'minVcpu', label: 'Min vCPU', type: 'num', step: 1 }, { key: 'minRam', label: 'Min RAM (GB)', type: 'num', step: 1 },
+  { key: 'minRoot', label: 'Min root volume (GB)', type: 'num', step: 10 }, { key: 'autoDataDisk', label: 'Auto data disk (GB)', type: 'num', step: 10 },
+  { key: 'surcharge', label: 'Surcharge (NGN per hour)', type: 'num', step: 0.05 }, { key: 'notes', label: 'Notes', type: 'text', wide: true }
+];
+const ENGINE_COLS = (label) => [{ key: 'name', label, type: 'text' }, { key: 'surcharge', label: 'Surcharge (NGN per hour)', type: 'num', step: 0.05 }, { key: 'notes', label: 'Notes', type: 'text', wide: true }];
+const isKey = (sid, key) => (s, k) => s === sid && k === key;
+
+const RATE_SECTIONS = [
+  {
+    id: 'inputs', kind: 'kv', title: 'Universal settings', sheet: 'Inputs', open: true, obj: c => c.inputs,
+    desc: 'Every service reads these. Change one and the whole estimate recalculates.',
+    fields: [
+      { key: 'hoursPerMonth', label: 'Hours per month', note: '30-day month. Use 744 for a 31-day month.', step: 1, min: 1 },
+      { key: 'fxRate', label: 'FX rate (NGN per USD)', note: 'Used for the USD display only.', step: 10, min: 1 },
+      { key: 'floatingIpRatePerHour', label: 'Floating IP rate (NGN per hour)', note: 'Free today. Every service with a floating IP recalculates when this changes.', step: 0.05, min: 0 }
+    ]
+  },
+  {
+    id: 'commitments', kind: 'table', title: 'Commitment discounts', sheet: 'Added in this calculator', open: true, rows: c => c.commitments, min: 1,
+    refs: (s, k) => k === 'commitment',
+    desc: 'A percentage off the compute cost for committing to a term. Storage and other charges stay at list price. It applies to each service line separately. Add a term (for example 5 years) and every eligible service offers it. Term length only feeds the "over the term" total.',
+    cols: [{ key: 'name', label: 'Term', type: 'text' }, { key: 'months', label: 'Term length (months)', type: 'num', step: 1 }, { key: 'discount', label: 'Discount (%)', type: 'pct', max: 100 }],
+    add: () => ({ name: 'New term', months: 12, discount: 0 })
+  },
+  { id: 'eligibility', kind: 'elig', title: 'Services eligible for commitment discounts', sheet: 'Added in this calculator', desc: 'Untick a service to remove the pricing-model choice from it. Existing estimate lines on that service return to list price.' },
+  {
+    id: 'flavours', kind: 'table', title: 'Compute flavours', sheet: 'Flavours & Plans', open: true, rows: c => c.flavours, min: 1,
+    desc: 'Hourly unit rates. Add a flavour and every service offers it.',
+    refs: (s, k) => k === 'flavour',
+    cols: [{ key: 'name', label: 'Flavour', type: 'text' }, { key: 'vcpuRate', label: 'vCPU rate (NGN per vCPU-hr)', type: 'num', step: 0.05 }, { key: 'ramRate', label: 'RAM rate (NGN per GB-hr)', type: 'num', step: 0.05 }, { key: 'storageRate', label: 'Storage rate (NGN per GB-hr)', type: 'num', step: 0.01 }, { key: 'notes', label: 'Notes', type: 'text', wide: true }],
+    add: () => ({ name: 'New flavour', vcpuRate: 0, ramRate: 0, storageRate: 0, notes: '' })
+  },
+  {
+    id: 'plans', kind: 'table', title: 'Plan catalog', sheet: 'Flavours & Plans', rows: c => c.plans, min: 1,
+    desc: 'Plan IDs with their vCPU and RAM. Add a plan and every plan picker shows it.',
+    refs: (s, k) => /plan$/i.test(k),
+    cols: [{ key: 'id', label: 'Plan', type: 'text' }, { key: 'vcpu', label: 'vCPU', type: 'num', step: 1 }, { key: 'ram', label: 'RAM (GB)', type: 'num', step: 1 }],
+    add: () => ({ id: 'NewPlan', vcpu: 1, ram: 1 })
+  },
+  { id: 'webServers', kind: 'table', title: 'Web server engines', sheet: 'Flavours & Plans', rows: c => c.webServers, min: 1, refs: (s, k) => isKey('compute-web', 'engine')(s, k) || isKey('web-wordpress', 'webServer')(s, k), cols: ENGINE_COLS('Engine'), add: () => ({ name: 'New engine', surcharge: 0, notes: '' }) },
+  { id: 'fullStacks', kind: 'table', title: 'Full stack frameworks', sheet: 'Flavours & Plans', rows: c => c.fullStacks, min: 1, refs: isKey('compute-fullstack', 'stack'), cols: ENGINE_COLS('Stack'), add: () => ({ name: 'New stack', surcharge: 0, notes: '' }) },
+  { id: 'selfDbEngines', kind: 'table', title: 'Self-managed database engines', sheet: 'Flavours & Plans', rows: c => c.selfDbEngines, min: 1, refs: isKey('db-self', 'engine'), cols: ENGINE_COLS('Engine'), add: () => ({ name: 'New engine', surcharge: 0, notes: '' }) },
+  {
+    id: 'k8sLayouts', kind: 'table', title: 'Managed Kubernetes cluster layouts', sheet: 'Flavours & Plans', rows: c => c.k8sLayouts, min: 1, refs: isKey('compute-mks', 'layout'),
+    desc: 'Markups are percentages added to the vCPU and RAM rates. The control plane fee is a flat hourly charge per cluster.',
+    cols: [{ key: 'name', label: 'Layout', type: 'text' }, { key: 'masterNodes', label: 'Master nodes', type: 'num', step: 1 }, { key: 'controlPlaneFee', label: 'Control plane fee (NGN per hour)', type: 'num', step: 0.05 }, { key: 'vcpuMarkup', label: 'vCPU markup (%)', type: 'pct' }, { key: 'ramMarkup', label: 'RAM markup (%)', type: 'pct' }, { key: 'notes', label: 'Notes', type: 'text', wide: true }],
+    add: () => ({ name: 'New layout', masterNodes: 1, controlPlaneFee: 0, vcpuMarkup: 0, ramMarkup: 0, notes: '' })
+  },
+  { id: 'managedDbEngines', kind: 'table', title: 'Managed database engines', sheet: 'Flavours & Plans', rows: c => c.managedDbEngines, min: 1, refs: isKey('db-managed', 'engine'), cols: ENGINE_COLS('Engine'), add: () => ({ name: 'New engine', surcharge: 0, notes: '' }) },
+  {
+    id: 'managedDb', kind: 'kv', title: 'Managed database settings', sheet: 'Flavours & Plans', obj: c => c.managedDb,
+    desc: 'The management premium falls by log interpolation between the two vCPU anchors. Not final.',
+    fields: [
+      { key: 'premiumStart', label: 'Premium at small tier (%)', type: 'pct', note: 'Applied to bare vCPU and RAM cost at the small-tier anchor.' },
+      { key: 'premiumEnd', label: 'Premium at large tier (%)', type: 'pct', note: 'Set equal to the start value for a flat percentage.' },
+      { key: 'smallAnchorVcpu', label: 'Small-tier anchor (vCPU)', step: 1, min: 1 }, { key: 'largeAnchorVcpu', label: 'Large-tier anchor (vCPU)', step: 1, min: 1 },
+      { key: 'minStoragePerNode', label: 'Minimum storage per node (GB)', step: 1, min: 0, note: 'Smaller volumes are billed at this minimum.' },
+      { key: 'replicaDiscount', label: 'Read replica discount (%)', type: 'pct', note: '0% means replicas cost the same as the primary.' },
+      { key: 'smallestClusterNodes', label: 'Smallest cluster (nodes)', step: 1, min: 2, note: 'Customers can choose 1 node or this many.' }
+    ]
+  },
+  { id: 'mqEngines', kind: 'table', title: 'Managed MQ engines', sheet: 'Flavours & Plans', rows: c => c.mqEngines, min: 1, refs: isKey('msg-mq', 'engine'), cols: ENGINE_COLS('Engine'), add: () => ({ name: 'New engine', surcharge: 0, notes: '' }) },
+  {
+    id: 'mq', kind: 'kv', title: 'Managed MQ settings', sheet: 'Flavours & Plans', obj: c => c.mq, desc: 'Placeholders until managed pricing is final.',
+    fields: [
+      { key: 'mgmtPremium', label: 'Management premium (%)', type: 'pct' }, { key: 'storageMarkup', label: 'Managed storage markup (%)', type: 'pct' },
+      { key: 'minVolumePerNode', label: 'Minimum volume per node (GB)', step: 1, min: 0 }, { key: 'smallestClusterNodes', label: 'Smallest cluster (nodes)', step: 1, min: 2 }
+    ]
+  },
+  {
+    id: 'streamingSettings', kind: 'kv', title: 'Managed streaming settings', sheet: 'Flavours & Plans', obj: c => c.streamingSettings, desc: 'Placeholders until managed pricing is final.',
+    fields: [{ key: 'mgmtPremium', label: 'Management premium (%)', type: 'pct' }, { key: 'storageMarkup', label: 'Managed storage markup (%)', type: 'pct' }]
+  },
+  {
+    id: 'objectRates', kind: 'table', title: 'Object storage rates', sheet: 'Flavours & Plans', rows: c => c.objectRates, lockNames: true, noAdd: true,
+    desc: 'NGN per GB per billing period. Monthly follows the hours per month above when left blank.',
+    cols: [{ key: 'name', label: 'Billing model', type: 'text' }, { key: 'rate', label: 'Rate (NGN per GB per period)', type: 'num', step: 0.01 }, { key: 'hours', label: 'Hours per period', type: 'num', step: 1, inherit: true }]
+  },
+  {
+    id: 'fileRates', kind: 'table', title: 'File storage rates (NFS / SMB)', sheet: 'Flavours & Plans', rows: c => c.fileRates, lockNames: true, noAdd: true, desc: 'NGN per GB per billing period.',
+    cols: [{ key: 'name', label: 'Protocol', type: 'text' }, { key: 'Hourly', label: 'Hourly', type: 'num', step: 0.01 }, { key: 'Daily', label: 'Daily', type: 'num', step: 0.01 }, { key: 'Monthly', label: 'Monthly', type: 'num', step: 0.5 }]
+  },
+  { id: 'fortinet', kind: 'table', title: 'Fortinet products (BYOL)', sheet: 'Flavours & Plans', rows: c => c.fortinet, min: 1, refs: isKey('sec-fortinet', 'product'), cols: PRODUCT_COLS, add: () => ({ name: 'New product', minVcpu: 0, minRam: 0, minRoot: 0, autoDataDisk: 0, surcharge: 0, notes: '' }) },
+  {
+    id: 'network', kind: 'table', title: 'Network service appliances', sheet: 'Flavours & Plans', rows: c => c.network, min: 1, refs: isKey('sec-vpn', 'service'), desc: 'A fixed volume of 0 means the customer chooses the volume.',
+    cols: [{ key: 'name', label: 'Service', type: 'text' }, { key: 'minVcpu', label: 'Min vCPU', type: 'num', step: 1 }, { key: 'minRam', label: 'Min RAM (GB)', type: 'num', step: 1 }, { key: 'fixedVolume', label: 'Fixed volume (GB)', type: 'num', step: 10 }, { key: 'surcharge', label: 'Surcharge (NGN per hour)', type: 'num', step: 0.05 }, { key: 'notes', label: 'Notes', type: 'text', wide: true }],
+    add: () => ({ name: 'New service', minVcpu: 0, minRam: 0, minRoot: 0, fixedVolume: 0, surcharge: 0, notes: '' })
+  },
+  { id: 'security', kind: 'table', title: 'Security platform products', sheet: 'Flavours & Plans', rows: c => c.security, lockNames: true, noAdd: true, cols: PRODUCT_COLS },
+  { id: 'streaming', kind: 'table', title: 'Managed streaming products', sheet: 'Flavours & Plans', rows: c => c.streaming, lockNames: true, noAdd: true, cols: PRODUCT_COLS },
+  {
+    id: 'wordpress', kind: 'kv', title: 'WordPress settings', sheet: 'Flavours & Plans', obj: c => c.wordpress,
+    fields: [{ key: 'appSurcharge', label: 'WordPress surcharge (NGN per hour per instance)', step: 0.05, min: 0, note: 'Added on top of the web server surcharge.' }]
+  }
+];
+
+function viewRates(root) {
+  const cat = store.catalog;
+  const cellVal = (col, v) => col.type === 'pct' ? +(v * 100).toFixed(6) : (v ?? '');
+  const tableHtml = sec => {
+    const rows = sec.rows(cat);
+    return `<div class="tbl-wrap"><table class="rate-table"><thead><tr>${sec.cols.map(c => `<th scope="col" class="${c.wide ? 'wide' : ''}">${esc(c.label)}</th>`).join('')}<th scope="col"><span class="sr-only">Remove</span></th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr>${sec.cols.map(c => {
+      const lbl = `${c.label} for ${r.name ?? r.id ?? i + 1}`;
+      if (c.type === 'text') return sec.lockNames && c.key === 'name' ? `<th scope="row">${esc(r[c.key])}</th>` : `<td class="${c.wide ? 'wide' : ''}"><input class="cell" type="text" data-sec="${sec.id}" data-row="${i}" data-key="${c.key}" value="${esc(r[c.key])}" aria-label="${esc(lbl)}"></td>`;
+      const inherit = c.inherit && r[c.key] == null;
+      return `<td><input class="cell" type="number" min="0" ${c.max != null ? `max="${c.max}"` : ''} step="${c.type === 'pct' ? 1 : (c.step || 1)}" data-sec="${sec.id}" data-row="${i}" data-key="${c.key}" data-type="${c.type}" value="${inherit ? '' : esc(cellVal(c, r[c.key]))}" ${inherit ? 'placeholder="follows hours per month" readonly' : ''} aria-label="${esc(lbl)}"></td>`;
+    }).join('')}<td class="act">${!sec.noAdd && rows.length > (sec.min || 1) ? `<button type="button" class="icon-btn" data-remove="${sec.id}" data-row="${i}" aria-label="Remove ${esc(r.name ?? r.id)}">${icon('trash')}</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>${sec.noAdd ? '' : `<div class="tbl-foot"><button type="button" class="btn btn-sm" data-add="${sec.id}">${icon('plus')}Add row</button></div>`}`;
+  };
+  const eligHtml = () => `<div class="elig-grid">${SERVICES.filter(hasCompute).map(s => `<label><input type="checkbox" data-elig="${s.id}" ${isEligible(s.id, cat) ? 'checked' : ''}><span>${esc(s.name)}</span></label>`).join('')}</div>`;
+  const kvHtml = sec => {
+    const o = sec.obj(cat);
+    return `<div class="kv-grid">${sec.fields.map(f => `<div class="field"><label class="label" for="kv-${sec.id}-${f.key}">${esc(f.label)}</label>
+      <input id="kv-${sec.id}-${f.key}" class="text cell" type="number" min="${f.min ?? 0}" step="${f.type === 'pct' ? 1 : (f.step || 1)}" data-kv="${sec.id}" data-key="${f.key}" data-type="${f.type || ''}" value="${esc(cellVal(f, o[f.key]))}">${f.note ? `<p class="hint">${esc(f.note)}</p>` : ''}</div>`).join('')}</div>`;
+  };
+
+  root.innerHTML = `<div class="page">
+    <div class="page-head"><div class="title-block"><h1>Rates</h1>
+      <p class="sub">The Inputs and Flavours &amp; Plans sheets from the pricing workbook. Edits apply to every estimate in this browser and are not sent anywhere.</p></div>
+      <div class="head-actions"><button type="button" class="btn" id="resetRates">${icon('reset')}Reset to workbook rates</button></div></div>
+    ${RATE_SECTIONS.map(sec => `<details class="card rate-sec" ${sec.open ? 'open' : ''}><summary><h2 class="sec-title">${esc(sec.title)}</h2><span class="hint">${esc(sec.sheet.startsWith('Added') ? sec.sheet : 'Sheet: ' + sec.sheet)}</span></summary>
+      ${sec.desc ? `<p class="sec-desc">${esc(sec.desc)}</p>` : ''}<div data-body="${sec.id}">${sec.kind === 'kv' ? kvHtml(sec) : sec.kind === 'elig' ? eligHtml() : tableHtml(sec)}</div></details>`).join('')}
+  </div>`;
+
+  const secOf = id => RATE_SECTIONS.find(s => s.id === id);
+  const parse = (inp) => {
+    let v = inp.value === '' ? 0 : Number(inp.value);
+    if (!Number.isFinite(v) || v < 0) v = 0;
+    if (inp.max !== '' && v > Number(inp.max)) v = Number(inp.max);
+    return inp.dataset.type === 'pct' ? +(v / 100).toFixed(6) : v;
+  };
+  const touched = () => { persist(); renderChip(); };
+
+  root.addEventListener('input', ev => {
+    const t = ev.target;
+    if (t.dataset.kv) { secOf(t.dataset.kv).obj(cat)[t.dataset.key] = parse(t); touched(); return; }
+    if (!t.dataset.sec) return;
+    const sec = secOf(t.dataset.sec), row = sec.rows(cat)[Number(t.dataset.row)];
+    if (t.type === 'number') { if (t.readOnly) return; row[t.dataset.key] = parse(t); touched(); }
+    else if (t.dataset.key !== sec.cols[0].key) { row[t.dataset.key] = t.value; touched(); }
+  });
+  // Names are references: rename on commit and carry saved estimate items with them.
+  root.addEventListener('change', ev => {
+    const t = ev.target;
+    if (t.dataset.elig) { cat.commitmentEligible[t.dataset.elig] = t.checked; touched(); return; }
+    if (!t.dataset.sec || t.type !== 'text' || t.dataset.key !== secOf(t.dataset.sec).cols[0].key) return;
+    const sec = secOf(t.dataset.sec), rows = sec.rows(cat), row = rows[Number(t.dataset.row)], key = t.dataset.key, old = row[key];
+    const next = t.value.trim();
+    if (!next || rows.some(r => r !== row && r[key] === next)) { t.value = old; toast(next ? `"${next}" already exists in this table.` : 'A name is required.'); return; }
+    row[key] = next;
+    if (sec.refs) for (const it of store.estimate.items) for (const k of Object.keys(it.cfg)) if (sec.refs(it.serviceId, k) && it.cfg[k] === old) it.cfg[k] = next;
+    touched();
+  });
+  root.addEventListener('click', ev => {
+    const add = ev.target.closest('[data-add]'), rem = ev.target.closest('[data-remove]');
+    if (add) {
+      const sec = secOf(add.dataset.add), rows = sec.rows(cat);
+      const r = sec.add(); const nk = sec.cols[0].key; let n = r[nk], i = 2;
+      while (rows.some(x => x[nk] === r[nk])) r[nk] = `${n} ${i++}`;
+      rows.push(r); touched();
+      $(`[data-body="${sec.id}"]`, root).innerHTML = tableHtml(sec);
+      const inputs = $$(`[data-body="${sec.id}"] input[data-row="${rows.length - 1}"]`, root); inputs[0]?.focus();
+    } else if (rem) {
+      const sec = secOf(rem.dataset.remove), rows = sec.rows(cat), i = Number(rem.dataset.row), gone = rows[i];
+      rows.splice(i, 1); touched();
+      $(`[data-body="${sec.id}"]`, root).innerHTML = tableHtml(sec);
+      toast(`Removed "${gone.name ?? gone.id}". Estimate lines that used it fall back to the first entry.`);
+    }
+  });
+  $('#resetRates', root).addEventListener('click', async () => {
+    if (!(await confirmDialog({ title: 'Reset to workbook rates?', message: 'Every rate, surcharge and setting returns to the values in the pricing workbook. Your estimate is kept.', confirmLabel: 'Reset rates', danger: true }))) return;
+    store.catalog = clone(DEFAULT_CATALOG); APP.catalog = store.catalog; persist(); renderChip(); render(); toast('Rates reset to the workbook values.');
+  });
+  view = {};
+}
+
+/* ==========================================================================
+   12. BOOT
+   ========================================================================== */
+function setCurrency(c) {
+  store.currency = c; APP.currency = c; persist();
+  $$('input[name=currency]').forEach(r => { r.checked = r.value === c; });
+  renderChip();
+  if (view?.refresh) view.refresh(); else render();
+}
+$$('input[name=currency]').forEach(r => r.addEventListener('change', () => setCurrency(r.value)));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(true); });
+
+loadStore();
+$$('input[name=currency]').forEach(r => { r.checked = r.value === store.currency; });
+renderChip();
+onRouteChange();
+importFromUrl();
+</script>
+</body>
+</html>

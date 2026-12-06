@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your MTN Cloud account</title>
+<meta name="description" content="Create an MTN Cloud account or sign in.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/mtn.css">
+<style>
+.auth { min-height: calc(100vh - var(--top)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); }
+.auth-l { display: grid; place-items: center; padding: 40px 24px; }
+.auth-card { width: min(440px, 100%); }
+.auth-card h1 { margin-bottom: 8px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--sunk); border-radius: var(--r); margin: 22px 0 18px; }
+.seg button { border: 0; background: transparent; padding: 7px 16px; border-radius: var(--r-s); font-weight: 700; color: var(--tx-2); }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--tx); box-shadow: 0 0 0 1px var(--line); }
+.prov { display: grid; gap: 10px; }
+.prov .btn { justify-content: flex-start; gap: 12px; min-height: 46px; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--tx-3); font-size: 13px; margin: 20px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.alt { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.legal { margin-top: 22px; font-size: 13px; color: var(--tx-3); }
+.legal a { color: var(--tx-2); }
+.auth-r { background: var(--ink); color: #fff; padding: 56px 52px; display: flex; flex-direction: column; justify-content: center; }
+.auth-r h2 { font-size: 22px; margin-bottom: 26px; max-width: 18ch; }
+.auth-r .stepper .step::before { background: #2A3346; }
+.auth-r .dot { background: transparent; border-color: #3A455C; color: #AEB6C6; }
+.auth-r .step-t { color: #fff; } .auth-r .step-s { color: #AEB6C6; }
+.auth-r .step { padding-bottom: 26px; }
+.signed { margin-bottom: 20px; }
+.sample { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--tx-3); }
+.sample .btn { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) { .auth { grid-template-columns: 1fr; } .auth-r { padding: 36px 24px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark">MTN</span><span>Cloud</span></a>
+  <div class="top-r">
+    <a class="iconbtn" href="mtn-cloud-pricing-calculator.html" target="_blank" rel="noopener">Pricing calculator</a>
+    <span id="demo"></span>
+  </div>
+</header>
+<main class="auth">
+  <section class="auth-l"><div class="auth-card" id="card"></div></section>
+  <aside class="auth-r" aria-label="What happens next">
+    <h2>What happens after you sign in</h2>
+    <ol class="stepper">
+      <li class="step"><span class="dot">1</span><div><div class="step-t">Choose how you will use MTN Cloud</div><div class="step-s">As an individual, or for a business.</div></div></li>
+      <li class="step"><span class="dot">2</span><div><div class="step-t">Verify who you are</div><div class="step-s">Individuals confirm a phone number with a text message. Businesses share company details and documents.</div></div></li>
+      <li class="step"><span class="dot">3</span><div><div class="step-t">Add a card</div><div class="step-s">So we can bill your usage once a month.</div></div></li>
+      <li class="step"><span class="dot">4</span><div><div class="step-t">Open the cloud console</div><div class="step-s">It opens by itself when the steps above are done, and we email you.</div></div></li>
+    </ol>
+  </aside>
+</main>
+
+<script src="assets/core.js"></script>
+<script>
+const { $, esc, ic, A } = MTN;
+let tab = 'create';
+const PROV = {
+  google: { label: 'Google', icon: 'google', email: 'adaeze.okafor@gmail.com', name: 'Adaeze Okafor' },
+  github: { label: 'GitHub', icon: 'github', email: 'adaeze@users.noreply.github.com', name: 'Adaeze Okafor' },
+  microsoft: { label: 'Microsoft', icon: 'windows', email: 'adaeze.okafor@outlook.com', name: 'Adaeze Okafor' },
+  passkey: { label: 'passkey', email: 'adaeze.okafor@gmail.com', name: '' },
+  sso: { label: 'company sign-in', email: 'adaeze@korafreight.ng', name: '' },
+};
+
+function render() {
+  $('#demo').innerHTML = MTN.demoMenu();
+  const s = MTN.state(), u = s.session && s.users[s.session];
+  const create = tab === 'create';
+  $('#card').innerHTML = `
+    ${u ? `<div class="note note-y signed">${ic('user')}<div><b>You are signed in as ${esc(u.email)}</b><div class="row wrap" style="margin-top:8px"><a class="btn btn-sm btn-primary" href="console.html">Continue to the portal</a><button class="btn btn-sm" data-act="signout">Sign out</button></div></div></div>` : ''}
+    <h1>${create ? 'Create your account' : 'Welcome back'}</h1>
+    <p class="muted">${create ? 'Start with an email or an account you already use. You will choose how you use MTN Cloud next.' : 'Sign in to your MTN Cloud portal.'}</p>
+    <div class="seg" role="group" aria-label="Create account or sign in"><button data-act="tab" data-v="create" aria-pressed="${create}">Create account</button><button data-act="tab" data-v="signin" aria-pressed="${!create}">Sign in</button></div>
+    <div class="prov">
+      ${['google', 'github', 'microsoft'].map((k) => `<button class="btn" data-act="prov" data-v="${k}">${ic(PROV[k].icon)}Continue with ${PROV[k].label}</button>`).join('')}
+    </div>
+    <div class="or">or use your email</div>
+    <form id="f" class="stack-s" novalidate>
+      <div class="field"><label class="label" for="email">Email</label><input class="inp" id="email" name="email" type="email" autocomplete="email" required><div class="err" id="e-email"></div></div>
+      <div class="field"><label class="label" for="pw">Password ${create ? '<span class="opt">at least 8 characters</span>' : ''}</label><input class="inp" id="pw" name="pw" type="password" autocomplete="${create ? 'new-password' : 'current-password'}" required><div class="err" id="e-pw"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">${create ? 'Create account' : 'Sign in'}</button>
+    </form>
+    ${create ? '' : `<div class="alt"><button class="btn btn-sm btn-ghost" data-act="passkey">${ic('fingerprint', 'ic-s')}Use a passkey</button><button class="btn btn-sm btn-ghost" data-act="prov" data-v="sso">${ic('building', 'ic-s')}Company sign-in</button><button class="btn btn-sm btn-ghost" data-act="forgot">${ic('key', 'ic-s')}Forgot your password?</button></div>`}
+    <p class="legal">By continuing you agree to the MTN Cloud terms and acknowledge the privacy notice.</p>
+    ${MTN.demoOn() ? '' : '<!--'}<div class="sample"><span><span class="pill p-wa no-dot">Demo</span> With sample data:</span><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="tobi.adeyemi@gmail.com">Individual</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="bisi.coker@ogunagro.ng">Business</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="kunle.ajayi@deltashield.ng">Business, invoiced</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="funmi.adeyemi@ogunagro.ng">Finance colleague</button><button class="btn btn-sm btn-ghost" data-act="demo-as" data-email="priya.nwosu@gmail.com">Consultant, three tenants</button></div>${MTN.demoOn() ? '' : '-->'}`;
+}
+MTN.render = render;
+
+MTN.act = (name, el) => {
+  if (name === 'tab') { tab = el.dataset.v; render(); return; }
+  if (name === 'prov') providerModal(el.dataset.v);
+  if (name === 'passkey') passkeySignIn();
+  if (name === 'forgot') forgotModal();
+};
+
+// Forgotten password: a code by email, then a new password. The first answer is the same whether or not the email has an account.
+function forgotModal() {
+  MTN.modal('Reset your password', `<div class="stack-s"><div class="field"><label class="label" for="fe">Email</label><input class="inp" id="fe" name="email" type="email" value="${esc(($('#email') || {}).value || '')}"></div><button type="button" class="btn btn-sm" data-act="forgot-send">Email me a code</button><div class="small muted" id="fmsg"></div><div class="field"><label class="label" for="fc">Code from the email</label><input class="inp code" id="fc" name="code" inputmode="numeric" maxlength="6"></div><div class="field"><label class="label" for="fp">New password <span class="opt">at least 8 characters</span></label><input class="inp" id="fp" name="pw" type="password" autocomplete="new-password"></div><div class="err" id="ferr"></div></div>`,
+    { submitLabel: 'Set new password', onSubmit: (fd) => { const r = A.resetPassword(fd.get('email'), fd.get('code'), fd.get('pw')); if (!r.ok) { $('#ferr').textContent = r.error; return false; } location.href = 'console.html'; } });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-act="forgot-send"]')) { const r = A.requestReset($('#fe').value); $('#fmsg').innerHTML = esc(r.message) + (MTN.demoOn() ? ' <button type="button" class="btn btn-sm btn-ghost" data-act="open-messages">Demo: open the email</button>' : ''); } });
+
+// A passkey signs in an existing account. The person gives their email first, then approves on their device.
+function passkeySignIn() {
+  const email = ($('#email').value || '').trim().toLowerCase(), err = $('#e-email');
+  err.textContent = '';
+  if (!email) { err.textContent = 'Enter your email first, then use your passkey.'; $('#email').focus(); return; }
+  if (!MTN.state().users[email]) { err.textContent = 'No account uses this email. A passkey can only sign in to an existing account.'; return; }
+  MTN.modal('Use your passkey', `<div class="stack-s"><div class="note note-in small">${ic('fingerprint')}<span>Simulated for the demo. A real one would ask for your fingerprint, face or screen lock on this device.</span></div><p class="muted small">Signing in as <b>${esc(email)}</b></p><div class="err" id="pk-err"></div></div>`,
+    { submitLabel: 'Approve', onSubmit: () => { const r = A.provider('passkey', email, ''); if (!r.ok) { $('#pk-err').textContent = r.needsLink ? 'No passkey is set up for this account. Sign in another way, then add a passkey under Identity Center, Sign-in and security.' : r.error; return false; } location.href = 'console.html'; } });
+}
+
+function providerModal(kind) {
+  const p = PROV[kind];
+  const title = kind === 'passkey' ? 'Use your passkey' : kind === 'sso' ? 'Sign in with your company' : `Continue with ${p.label}`;
+  MTN.modal(title, `<div class="stack-s"><div class="note note-in small">${ic('info')}<span>This is a simulated sign-in for the demo. A real one would open ${kind === 'passkey' ? 'your device prompt' : kind === 'sso' ? 'your company login page' : `the ${p.label} account chooser`}.</span></div>
+    <div class="field"><label class="label" for="pe">${kind === 'sso' ? 'Work email' : 'Email'}</label><input class="inp" id="pe" name="email" type="email" value="${esc(p.email)}" required><div class="err" id="pe-err"></div></div>
+    <label class="chk small"><input type="checkbox" name="verified" checked> Simulate: ${esc(p.label)} says this email is verified</label></div>`,
+    { submitLabel: 'Continue', onSubmit: (fd) => {
+      const r = A.provider(kind === 'passkey' ? 'passkey' : kind, fd.get('email'), p.name, !!fd.get('verified'));
+      if (!r.ok) { $('#pe-err').textContent = r.error; return false; }
+      location.href = 'console.html';
+    } });
+}
+
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'f') return;
+  e.preventDefault();
+  const fd = new FormData(e.target), email = fd.get('email'), pw = fd.get('pw');
+  $('#e-email').textContent = ''; $('#e-pw').textContent = '';
+  const r = tab === 'create' ? A.signUp(email, pw) : A.signIn(email, pw);
+  if (r.ok) { location.href = 'console.html'; return; }
+  // An existing email means the person meant to sign in, and an unknown one means create: switch tabs and keep what they typed.
+  if (r.exists || r.missing) { tab = r.exists ? 'signin' : 'create'; render(); $('#email').value = email; $('#pw').value = pw; }
+  $('#e-' + (r.field === 'pw' ? 'pw' : 'email')).textContent = r.error;
+});
+
+// A confirmation link from the email lands here with #confirm=<token>.
+const conf = (location.hash.match(/confirm=([\w-]+)/) || [])[1];
+if (conf) { const r = A.confirmEmail(conf); history.replaceState(null, '', 'index.html'); MTN.toast(r.ok ? 'Email confirmed' : 'Link not valid', r.ok ? 'You can now join your team and open the cloud console' : r.error, r.ok ? 'check' : 'info'); if (r.ok && MTN.state().session) setTimeout(() => { location.href = 'console.html'; }, 900); }
+render();
+</script>
+</body>
+</html>

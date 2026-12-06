@@ -1,0 +1,6 @@
+ERR TypeError: Cannot read properties of undefined (reading 'id')
+    at seed (file:///private/tmp/claude-501/-Users-zinnymay-Documents-CAREER-DELL-MTN-CSP-Projects-Service-Catalog/5bb4e6ed-ced5-48c8-805b-9ada38d83c8b/scratchpad/portal-before/assets/onboarding.js:349:147)
+    at render (file:///private/tmp/claude-501/-Users-zinnymay-Documents-CAREER-DELL-MTN-CSP-Projects-Service-Catalog/5bb4e6ed-ced5-48c8-805b-9ada38d83c8b/scratchpad/portal-before/assets/onbstaff.js:243:7)
+    at <anonymous> (file:///private/tmp/claude-501/-Users-zinnymay-Documents-CAREER-DELL-MTN-CSP-Projects-Service-Catalog/5bb4e6ed-ced5-48c8-805b-9ada38d83c8b/scratchpad/portal-before/assets/onbstaff.js:304:17)
+    at <anonymous> (file:///private/tmp/claude-501/-Users-zinnymay-Documents-CAREER-DELL-MTN-CSP-Projects-Service-Catalog/5bb4e6ed-ced5-48c8-805b-9ada38d83c8b/scratchpad/portal-before/assets/onbstaff.js:305:3)
+

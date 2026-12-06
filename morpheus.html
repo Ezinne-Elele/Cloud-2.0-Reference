@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTN Cloud console</title>
+<meta name="description" content="Stand-in for the Morpheus cloud console: deploy instances within your monthly budget.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/mtn.css">
+<style>
+body { background: #F1F3F7; }
+.gate { min-height: calc(100vh - var(--top)); display: grid; place-items: center; padding: 24px; }
+.gate .card { width: min(520px, 100%); }
+.budgetbar { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
+.budgetbar .meter { flex: 1; min-width: 80px; }
+.sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sizes .optcard { padding: 12px; flex-direction: column; gap: 8px; } .sizes b { font-size: 14px; }
+@media (max-width: 560px) { .sizes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sum { padding: 14px 16px; border-radius: var(--r); background: var(--sunk); }
+.sum .meter { margin: 10px 0 6px; }
+.mono { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header class="topbar ink" id="top"></header>
+<div class="shell">
+  <aside class="side"><nav class="nav" id="nav" aria-label="Cloud console"></nav></aside>
+  <main class="main"><div class="page" id="page"></div></main>
+</div>
+
+<script src="assets/core.js"></script>
+<script>
+const { $, $$, esc, ic, A, naira, fmtDT, fmtRel, SIZES, IMAGES, FEATURES } = MTN;
+let view = 'instances';
+MTN.setViewer(MTN.visible);
+// What this person may do here comes from the Morpheus role their Console 2 role maps to, permission by permission.
+const level = (a) => { const r = MTN.roleOf(a); return MTN.hasConsole(r) ? r.morpheus : null; };
+const lv = (a, k) => { const l = level(a); return l ? MTN.MLV_ORDER.indexOf(l.perms[k] || 'none') : 0; };
+const canSee = (a, k) => lv(a, k) >= 1;
+const canDeploy = (a) => lv(a, 'instances') >= 2;
+const sizeOf = (k) => SIZES.find((s) => s.k === k);
+const sizeLabel = (s) => `${s.n}: ${s.vcpu} vCPU, ${s.ram} GB`;
+
+function topbar(a) {
+  const w = MTN.who(), l = level(a);
+  return `<a class="brand" href="#"><span class="brand-mark">MTN</span><span>Cloud <small>Console</small></span></a>
+  <span class="tenant-chip" title="Your Morpheus user in this tenant, created the first time you arrived"><span class="tn">${esc(MTN.tname(a))}</span>${l ? `<small>${esc(l.name)}</small>` : ''}</span>
+  <div class="top-r">${MTN.demoMenu()}<a class="iconbtn" href="console.html">${ic('back', 'ic-s')}MTN Cloud portal</a><span class="avatar" title="${esc(w.email)}">${esc(MTN.initials(w.name || w.email))}</span></div>`;
+}
+function noAccess(a) {
+  const r = MTN.roleOf(a);
+  return `<div class="gate"><section class="card"><div class="card-b stack"><div class="row" style="align-items:flex-start"><span class="file-ic" style="background:var(--ink);color:var(--yellow)">${ic('lock')}</span><div><h2>Your role does not include the cloud console</h2><p class="muted small" style="margin-top:4px">You are signed in to ${esc(MTN.tname(a))} as ${esc(r ? r.name : 'a member')}. Ask an Owner or Administrator to give you a role with console access.</p></div></div><a class="btn btn-primary" href="console.html">Back to the MTN Cloud portal</a></div></section></div>`;
+}
+function gate(a) {
+  const v = a.verification.state, bill = !!(a.billing.details && a.billing.card);
+  const row = (ok, t, s) => `<li>${ic(ok ? 'check' : 'clock')}<span><b>${t}</b><br><span class="small muted">${s}</span></span></li>`;
+  return `<div class="gate"><section class="card"><div class="card-b stack"><div class="row" style="align-items:flex-start"><span class="file-ic" style="background:var(--ink);color:var(--yellow)">${ic('lock')}</span><div><h2>Your cloud console is not open yet</h2><p class="muted small" style="margin-top:4px">Access is switched on by MTN Cloud when your account is ready. This page checks that on every visit.</p></div></div>
+    <ul class="timeline" style="list-style:none;padding:0;margin:0;display:grid;gap:12px">${row(v === 'passed', 'Verification', v === 'passed' ? 'Done' : v === 'in_review' ? 'In review. We will email you.' : 'Not finished yet')}${row(bill, 'Billing', bill ? 'Done' : 'Add billing details and a card')}</ul>
+    <a class="btn btn-primary" href="console.html">Go to the MTN Cloud portal</a></div></section></div>`;
+}
+
+function budgetBar(a) {
+  const t = a.tenant, used = MTN.spend(a), pct = Math.min(100, Math.round((used / t.budget) * 100));
+  return `<div class="budgetbar"><div><div class="small muted">Monthly budget</div><b>${naira(used)}</b> <span class="muted">of ${naira(t.budget)}</span></div><div class="meter ${pct >= 100 ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div>${MTN.can('budget.request', a) ? '<a class="btn btn-sm" href="console.html#/billing/budget">Request more</a>' : ''}</div>`;
+}
+function instances(a) {
+  const t = a.tenant;
+  return `<div class="page-h"><div><h1>Instances</h1><p>Virtual machines in ${esc(t.name)}.</p></div>${canDeploy(a) ? `<button class="btn btn-primary" data-act="add">${ic('plus', 'ic-s')}Add instance</button>` : `<span class="pill">Your Morpheus role is read only</span>`}</div>
+  <div class="stack">${budgetBar(a)}
+  <section class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Image</th><th>Size</th><th>Disk</th><th>Per month</th><th>Status</th><th></th></tr></thead><tbody>
+    ${t.baseSpend ? `<tr><td><b>Existing workloads</b><div class="small muted">Not shown in this demo</div></td><td colspan="3"></td><td class="mono">${naira(t.baseSpend)}</td><td><span class="pill p-ok">Running</span></td><td></td></tr>` : ''}
+    ${t.vms.map((v) => `<tr><td><b>${esc(v.name)}</b><div class="small muted">Created ${fmtRel(v.at)}</div></td><td>${esc(v.image)}</td><td>${esc(sizeLabel(sizeOf(v.size)))}</td><td>${v.disk} GB</td><td class="mono">${naira(v.cost)}</td><td><span class="pill p-ok">Running</span></td><td>${canDeploy(a) ? `<button class="iconbtn" data-act="rm" data-id="${v.id}" aria-label="Delete ${esc(v.name)}">${ic('trash', 'ic-s')}</button>` : ''}</td></tr>`).join('')}
+    ${!t.vms.length && !t.baseSpend ? `<tr><td colspan="7"><div class="empty">${ic('server')}<b>No instances yet</b>Add your first instance. Each one shows its monthly cost before you deploy.</div></td></tr>` : ''}
+  </tbody></table></div></section></div>`;
+}
+function usage(a) {
+  const t = a.tenant, used = MTN.spend(a);
+  return `<div class="page-h"><div><h1>Usage</h1><p>The estimated monthly cost of everything running, from the MTN Cloud price list.</p></div></div><div class="stack">${budgetBar(a)}<section class="card card-b"><dl class="kv"><dt>Existing workloads</dt><dd>${naira(t.baseSpend)}</dd><dt>Instances added here</dt><dd>${naira(t.vms.reduce((n, v) => n + v.cost, 0))}</dd><dt>Estimated this month</dt><dd>${naira(used)}</dd><dt>Left to deploy</dt><dd>${naira(Math.max(0, t.budget - used))}</dd></dl></section></div>`;
+}
+
+function render() {
+  const a = MTN.me(); if (!a) { location.href = 'index.html'; return; }
+  if (MTN.state().pick) { location.href = 'console.html'; return; }
+  $('#top').innerHTML = topbar(a);
+  if (MTN.locked(a)) { $('#nav').innerHTML = ''; $('.shell').style.display = 'block'; $('#page').innerHTML = `<div class="gate"><section class="card"><div class="card-b stack"><div class="row" style="align-items:flex-start"><span class="file-ic" style="background:var(--ink);color:var(--yellow)">${ic('lock')}</span><div><h2>Company sign-in is required</h2><p class="muted small" style="margin-top:4px">${esc(MTN.tname(a))} only accepts the company login. Sign in that way in the MTN Cloud portal first.</p></div></div><a class="btn btn-primary" href="console.html">Go to the MTN Cloud portal</a></div></section></div>`; return; }
+  if (!a.tenant || a.status !== 'active') { $('#nav').innerHTML = ''; $('.shell').style.display = 'block'; $('#page').innerHTML = MTN.isOwner(a) ? gate(a) : noAccess(a); return; }
+  if (!MTN.can('console.open', a)) { $('#nav').innerHTML = ''; $('.shell').style.display = 'block'; $('#page').innerHTML = noAccess(a); return; }
+  $('.shell').style.display = '';
+  MTN.A.morpheusLogin(a);
+  if (view === 'instances' && !canSee(a, 'instances')) view = 'usage'; if (view === 'usage' && !canSee(a, 'reports')) view = 'instances';
+  if (!canSee(a, 'instances') && !canSee(a, 'reports')) { $('#nav').innerHTML = ''; $('.shell').style.display = 'block'; $('#page').innerHTML = noAccess(a); return; }
+  $('#nav').innerHTML = (canSee(a, 'instances') ? `<a href="#" data-act="view" data-v="instances" ${view === 'instances' ? 'aria-current="page"' : ''}>${ic('server')}Instances</a>` : '') + (canSee(a, 'reports') ? `<a href="#" data-act="view" data-v="usage" ${view === 'usage' ? 'aria-current="page"' : ''}>${ic('gauge')}Usage</a>` : '');
+  $('#page').innerHTML = view === 'usage' ? usage(a) : instances(a);
+}
+MTN.render = render;
+
+function deployModal() {
+  const a = MTN.me(), t = a.tenant;
+  const html = `<div class="stack-s"><div class="field"><label class="label" for="vname">Name</label><input class="inp" id="vname" name="name" placeholder="web-server-1" autocomplete="off"><div class="err" id="vname-err"></div></div>
+    <div class="field"><label class="label" for="vimage">Image</label><select class="sel" id="vimage" name="image">${IMAGES.map((i) => `<option>${esc(i)}</option>`).join('')}</select></div>
+    <div class="field"><span class="label">Size</span><div class="sizes">${SIZES.map((s, i) => `<label class="optcard"><input type="radio" name="size" value="${s.k}" ${i === 1 ? 'checked' : ''}><div><b>${s.n}</b><span class="small muted">${s.vcpu} vCPU, ${s.ram} GB</span><span class="small" style="display:block;margin-top:2px">${naira(MTN.vmCost(s.k, 100))}</span></div></label>`).join('')}</div><div class="hint">Monthly price shown with a 100 GB disk.</div></div>
+    <div class="field"><label class="label" for="vdisk">Disk size in GB</label><input class="inp" id="vdisk" name="disk" type="number" min="10" max="1000" step="10" value="100"></div>
+    <div class="sum" id="sum"></div><div id="block"></div></div>`;
+  MTN.modal('Add instance', html, { submitLabel: 'Deploy', wide: true, onSubmit: (fd) => {
+    const cur = MTN.me(); const r = A.deploy(cur, { name: fd.get('name'), image: fd.get('image'), size: fd.get('size'), disk: Math.max(10, Math.min(1000, +fd.get('disk') || 100)) });
+    if (r.blocked) { showBlock(r); return false; }
+    if (!r.ok) { $('#vname-err').textContent = r.error; $('#vname').focus(); return false; }
+    MTN.toast('Instance deployed', `${fd.get('name')} is running`, 'server'); if (r.alerts) setTimeout(() => MTN.toast('Budget alert sent', 'You reached an alert point. Check Messages in the portal.', 'bell'), 600);
+  } });
+  const form = $('.modal');
+  const calc = () => {
+    const cur = MTN.me(), tt = cur.tenant, fd = new FormData(form), disk = Math.max(10, Math.min(1000, +fd.get('disk') || 100)), cost = MTN.vmCost(fd.get('size'), disk), used = MTN.spend(cur), after = used + cost, pct = Math.min(100, Math.round((after / tt.budget) * 100));
+    $('#sum').innerHTML = `<div class="row"><span class="muted">This instance</span><span class="sp"></span><b>${naira(cost)} a month</b></div><div class="meter ${after > tt.budget ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div><div class="small muted">${naira(after)} of your ${naira(tt.budget)} budget after this</div>`;
+    $('#block').innerHTML = after > tt.budget ? blockNote({ projected: after, budget: tt.budget }) : '';
+  };
+  form.addEventListener('input', calc); calc();
+}
+const blockNote = (r) => `<div class="note note-er">${ic('alert')}<div><b>This would go over your budget</b>It takes your monthly estimate to ${naira(r.projected)}, which is ${naira(r.projected - r.budget)} above your budget of ${naira(r.budget)}. Choose a smaller size, or <a href="console.html#/billing/budget"><b>ask for a higher budget</b></a> in the MTN Cloud portal.</div></div>`;
+function showBlock(r) { $('#block').innerHTML = blockNote(r); MTN.toast('Deployment blocked', 'It would go over your monthly budget', 'alert'); }
+
+MTN.act = (name, el) => {
+  if (name === 'view') { view = el.dataset.v; render(); return; }
+  if (name === 'add') { if (canDeploy(MTN.me())) deployModal(); return; }
+  if (name === 'rm') { if (!canDeploy(MTN.me())) return; A.removeVm(MTN.me(), el.dataset.id); MTN.toast('Instance deleted'); }
+};
+render();
+</script>
+
+</body>
+</html>

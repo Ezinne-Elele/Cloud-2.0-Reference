@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTN Cloud portal</title>
+<meta name="description" content="Your MTN Cloud account: verification, billing, budget and messages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/mtn.css">
+<style>
+.journey { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+.journey .step[aria-current="step"] .step-t { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
+.stat-l { font-size: 13.5px; color: var(--tx-2); font-weight: 600; margin-bottom: 6px; }
+.panel-dark.just { animation: unlock .7s ease-out; }
+@keyframes unlock { 0% { transform: scale(.985); } 60% { transform: scale(1.012); } 100% { transform: scale(1); } }
+.openhead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.openhead .grow { flex: 1; min-width: 220px; }
+.openhead h2 { font-size: 22px; }
+.cardrow { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); }
+.cardchip { width: 46px; height: 32px; border-radius: 6px; background: var(--ink); color: var(--yellow); display: grid; place-items: center; flex: none; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: flex; gap: 12px; padding: 8px 0; font-size: 14.5px; align-items: flex-start; }
+.timeline .ic { margin-top: 2px; }
+details.demo { margin-top: 12px; font-size: 13.5px; color: var(--tx-2); } details.demo summary { cursor: pointer; font-weight: 600; }
+.qbtns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.msgcard + .msgcard { margin-top: 12px; }
+@media (max-width: 980px) { .journey { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar" id="top"></header>
+<div class="shell">
+  <aside class="side"><nav class="nav" id="nav" aria-label="Portal"></nav></aside>
+  <main class="main"><div class="page" id="page"></div></main>
+</div>
+
+<script src="assets/core.js"></script>
+<script src="assets/support.js"></script>
+<script src="assets/helpdesk.js"></script>
+<script src="assets/m365.js"></script>
+<script src="assets/onboarding.js"></script>
+<script src="assets/comms.js"></script>
+<script src="assets/billing.js"></script>
+<script src="assets/accounts.js"></script>
+<script>
+const { $, $$, esc, ic, A, naira, fmtDT, fmtDate, fmtRel, first, uid, FEATURES, CLASS_LABEL } = MTN;
+const ui = { step: null, docs: null, last: null };
+const parts = () => (location.hash.slice(2) || 'home').split('/');
+const route = () => parts()[0];
+const NO_WALLET = !FEATURES.wallet;
+
+MTN.setViewer(MTN.visible);
+
+/* ---------- shell ---------- */
+function topbar(a) {
+  const n = MTN.unreadCount();
+  const w = MTN.who();
+  return `<a class="brand" href="#/home"><span class="brand-mark">MTN</span><span>Cloud <small>Portal</small></span></a>
+  ${Acc.switcher(a)}
+  <div class="top-r">
+    <button class="iconbtn" data-act="open-messages" aria-label="Messages">${ic('bell')}<span class="badge" ${n ? '' : 'hidden'}>${n}</span></button>
+    ${MTN.demoMenu()}
+    <div class="menu-wrap"><button class="iconbtn" data-act="acct-toggle" aria-haspopup="menu" aria-label="Account menu"><span class="avatar">${esc(MTN.initials(w.name || w.email))}</span></button>
+      <div class="menu" id="acct-menu" hidden><div class="m-h">${esc(w.email)}</div><a href="#/identity">${ic('users', 'ic-s')}Identity Center</a><hr><button data-act="signout">${ic('out', 'ic-s')}Sign out</button></div></div>
+  </div>`;
+}
+function nav(a) {
+  const item = (k, l, i, extra = '') => `<a href="#/${k}" ${route() === k ? 'aria-current="page"' : ''}>${ic(i)}${l}${extra}</a>`;
+  const h = (t) => `<div class="nav-h">${t}</div>`, sec = (t, html) => (html ? h(t) + html : '');
+  return item('home', 'Home', 'home') +
+    sec('Services', (Onb.nav(a) ? item('onboarding', 'Onboarding', 'rocket', Onb.badge(a)) : '')) +
+    sec('Money', (MTN.can('billing.view', a) ? item('billing', 'Billing and cost', 'card') : '')) +
+    sec('Communication', item('messages', 'Messages', 'mail') + (Comms.nav(a) ? item('notices', 'Notices and status', 'bell', Comms.badge(a)) : '')) +
+    sec('Help', (Hd.show(a) ? item('support', 'Support', 'life', Hd.navExtra(a)) : '')) +
+    sec('Administration', item('identity', 'Identity Center', 'users'));
+}
+function head(t, p, right = '') { return `<div class="page-h"><div><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div>${right}</div>`; }
+const vstate = (a) => a.verification.state;
+const hasBilling = (a) => !!(a.billing.details && a.billing.card);
+
+/* ---------- home: the journey ---------- */
+function stepList(a) {
+  const v = vstate(a), bill = hasBilling(a);
+  const verifySub = a.type === 'individual'
+    ? (v === 'passed' ? 'Phone number confirmed' : 'Confirm your phone number')
+    : ({ passed: 'Business verified', in_review: 'In review. We will email you.', needs_info: 'We need a little more information', declined: 'Not approved', not_started: 'Company details and documents' }[v]);
+  const list = [
+    { k: 'type', t: 'Choose your account type', s: a.type ? (a.type === 'business' ? 'Business' : 'Individual') : 'Individual or business', st: a.type ? 'done' : 'todo' },
+    { k: 'verify', t: 'Verify', s: a.type ? verifySub : 'Opens after you choose a type', st: !a.type ? 'todo' : v === 'passed' ? 'done' : v === 'in_review' ? 'wait' : 'todo' },
+    { k: 'billing', t: 'Add billing details and a card', s: bill ? `${a.billing.card.brand} ending ${a.billing.card.last4}` : 'So we can bill your usage monthly', st: bill ? 'done' : 'todo' },
+  ];
+  const nowIdx = list.findIndex((x) => x.st === 'todo'); if (nowIdx >= 0) list[nowIdx].st = 'now';
+  return list;
+}
+function defaultStep(a) {
+  if (!a.type) return 'type';
+  if (['not_started', 'needs_info', 'declined'].includes(vstate(a)) && !(a.type === 'individual' && vstate(a) === 'passed')) return 'verify';
+  if (!hasBilling(a)) return 'billing';
+  return 'verify';
+}
+function journey(a) {
+  const list = stepList(a), cur = ui.step || defaultStep(a);
+  const body = { type: panelType, verify: panelVerify, billing: panelBilling }[cur](a);
+  const dots = list.map((s, i) => `<li class="step ${s.st}"><span class="dot">${s.st === 'done' ? ic('check', 'ic-s') : s.st === 'wait' ? ic('clock', 'ic-s') : i + 1}</span><button data-act="step" data-v="${s.k}" ${cur === s.k ? 'aria-current="step"' : ''}><div class="step-t">${s.t}</div><div class="step-s">${esc(s.s)}</div></button></li>`).join('');
+  return head(`Welcome, ${esc(first(a.name) === 'there' ? 'and thanks for joining' : first(a.name))}`, 'Three short steps open your cloud console. You can leave and come back at any time.') +
+    `<div class="journey"><div class="stack"><section class="card card-b"><ol class="stepper">${dots}</ol></section>${consolePanel(a)}</div><div id="stepbody">${body}</div></div>`;
+}
+function consolePanel(a) {
+  if (a.status === 'activating') {
+    const p = Math.max(6, Math.min(96, ((Date.now() - (a.activateAt - 2800)) / 2800) * 100));
+    return `<section class="panel-dark"><div class="row"><span class="lockico">${ic('cloud', 'ic-l')}</span><div><h3>Creating your cloud console</h3><p>Setting up your tenant and your monthly budget.</p></div></div><div class="prog"><i id="act-prog" style="width:${p}%"></i></div></section>`;
+  }
+  const todo = [];
+  if (vstate(a) !== 'passed') todo.push(vstate(a) === 'in_review' ? 'review of your documents' : 'verification');
+  if (!hasBilling(a)) todo.push('billing');
+  return `<section class="panel-dark"><div class="row" style="align-items:flex-start"><span class="lockico">${ic('lock', 'ic-l')}</span><div><h3>Cloud console</h3><p>${todo.length ? `Opens by itself when ${todo.join(' and ')} ${todo.length > 1 ? 'are' : 'is'} done. We will email you.` : 'Almost there.'}</p></div></div></section>`;
+}
+
+function panelType(a) {
+  return `<form class="card" id="f-type" novalidate><div class="card-b stack">
+    <div><h2>How will you use MTN Cloud?</h2><p class="muted small" style="margin-top:4px">${a.type && vstate(a) !== 'not_started' ? 'Changing this restarts verification.' : 'This decides how we verify you.'}</p></div>
+    <div class="stack-s">
+      <label class="optcard"><input type="radio" name="type" value="business" ${a.type !== 'individual' ? 'checked' : ''}>${ic('building', 'ic-l')}<div><b>For a business</b><span class="muted small">A company, organisation or team. We check your company details and documents.</span></div></label>
+      <label class="optcard"><input type="radio" name="type" value="individual" ${a.type === 'individual' ? 'checked' : ''}>${ic('user', 'ic-l')}<div><b>As an individual</b><span class="muted small">Personal projects, learning or freelance work. We confirm your phone number.</span></div></label>
+    </div>
+    <div class="field"><label class="label" for="name">Your full name</label><input class="inp" id="name" name="name" value="${esc(a.name)}" autocomplete="name"><div class="err" id="e-name"></div><div style="margin-top:6px"><button type="button" class="btn btn-sm btn-ghost" data-act="fill-name">Fill sample name</button></div></div>
+  </div><div class="card-f"><button class="btn btn-primary">Continue</button></div></form>`;
+}
+
+function panelVerify(a) {
+  if (!a.type) return `<section class="card"><div class="empty">${ic('shield')}<b>Choose your account type first</b>Then we can show you the right verification.</div></section>`;
+  return a.type === 'individual' ? verifyPhone(a) : verifyBusiness(a);
+}
+function verifyPhone(a) {
+  if (a.phone.verified) return `<section class="card card-b"><div class="note note-ok">${ic('check')}<div><b>Phone number confirmed</b>${esc(a.phone.number)} is verified.</div></div></section>`;
+  const sent = !!a.phone.otp;
+  return `<section class="card"><div class="card-b stack">
+    <div><h2>Confirm your phone number</h2><p class="muted small" style="margin-top:4px">We send a 6 digit code by text message. That is all we need to verify an individual.</p></div>
+    <form id="f-phone" class="row wrap" style="align-items:flex-start" novalidate>
+      <div class="field" style="flex:1;min-width:220px"><label class="label" for="phone">Mobile number</label><input class="inp" id="phone" name="phone" inputmode="tel" placeholder="0803 123 4567" value="${esc(a.phone.number ? '0' + a.phone.number.slice(4) : '')}" autocomplete="tel"><div class="err" id="e-phone"></div></div>
+      <div class="row wrap" style="padding-top:28px"><button class="btn ${sent ? '' : 'btn-primary'}">${sent ? 'Send a new code' : 'Send code'}</button><button type="button" class="btn btn-ghost" data-act="fill-phone">Fill sample number</button></div>
+    </form>
+    ${sent ? `<form id="f-otp" class="stack-s" novalidate><div class="field" style="max-width:260px"><label class="label" for="otp">Enter the code</label><input class="inp code" id="otp" name="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><div class="err" id="e-otp"></div></div><div class="row wrap"><button class="btn btn-primary">Verify</button><button type="button" class="btn btn-ghost" data-act="fill-otp">Fill the code</button><button type="button" class="btn btn-ghost" data-act="show-sms">${ic('mail', 'ic-s')}Show the text message</button></div><p class="hint">Demo: the text message appears in Messages, because no real SMS is sent.</p></form>` : ''}
+  </div></section>`;
+}
+function docRow(kind, title, hint) {
+  const d = (ui.docs || []).find((x) => x.kind === kind);
+  return `<div class="drop ${d ? 'done' : ''}"><span class="file-ic">${ic(d ? 'check' : 'file')}</span><div style="flex:1;min-width:0"><div style="font-weight:700">${title}</div><div class="small ${d ? '' : 'faint'}" style="overflow-wrap:anywhere">${d ? `${esc(d.name)} (${Math.round(d.size / 1024)} KB)` : hint}</div><div class="err" id="e-doc-${kind}"></div></div>
+    <label class="btn btn-sm" for="file-${kind}">${d ? 'Replace' : 'Choose file'}</label><input class="sr" type="file" id="file-${kind}" data-doc="${kind}" accept=".pdf,.png,.jpg,.jpeg"></div>`;
+}
+function verifyBusiness(a) {
+  const v = vstate(a), b = a.business;
+  if (v === 'passed') return `<section class="card card-b"><div class="note note-ok">${ic('check')}<div><b>${esc(b.company)} is verified</b>Your account type is ${CLASS_LABEL[a.cls]}.</div></div></section>`;
+  if (v === 'in_review') {
+    const c = b.cac, cacTxt = c.result === 'match' ? 'The CAC number matches the registered company.' : c.result === 'name_mismatch' ? `The CAC number is registered to ${c.registered}. Our team will compare it with what you entered.` : 'We could not find this CAC number in the registry. Our team will check it by hand.';
+    return `<section class="card"><div class="card-b stack"><div><h2>We are reviewing ${esc(b.company)}</h2><p class="muted small" style="margin-top:4px">Submitted ${fmtDT(b.submittedAt)}. We will email you as soon as it is done. You can add your billing details while you wait.</p></div>
+      <ul class="timeline"><li>${ic('check')}<span>Details and documents received</span></li><li>${ic(c.result === 'match' ? 'check' : 'info')}<span>${esc(cacTxt)}</span></li><li>${ic('clock')}<span>A member of our team reviews your documents</span></li><li>${ic('lock')}<span>Cloud console opens when this and billing are done</span></li></ul>
+      <details class="demo"><summary>Demo shortcut</summary><p style="margin-top:6px">Staff would decide this on their own screen. <a href="verification.html" target="_blank" rel="noopener">Open the staff view</a> in another tab and approve it. This page updates by itself.</p></details></div></section>`;
+  }
+  if (!ui.docs) ui.docs = b.docs.slice();
+  const note = v === 'needs_info' ? `<div class="note note-wa">${ic('alert')}<div><b>We need a little more information</b><span style="white-space:pre-wrap">${esc(a.verification.note)}</span></div></div>` : v === 'declined' ? `<div class="note note-er">${ic('alert')}<div><b>We could not verify this business</b>${esc(a.verification.note)}</div></div>` : '';
+  if (v === 'declined') return `<section class="card card-b stack">${note}<p class="muted small">Reply to the email we sent you if you think this is a mistake.</p></section>`;
+  const opt = (arr, cur) => arr.map((x) => `<option ${cur === x ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  return `${note ? `<div style="margin-bottom:16px">${note}</div>` : ''}<form class="card" id="f-biz" novalidate><div class="card-b stack">
+    <div class="row wrap" style="align-items:flex-start"><div style="flex:1;min-width:260px"><h2>Tell us about your business</h2><p class="muted small" style="margin-top:4px">We check your CAC number and your documents. We do not check your email domain.</p></div><span class="sp"></span><button type="button" class="btn btn-sm btn-ghost" data-act="fill-biz">Fill sample details and files</button></div>
+    <div class="grid2">
+      <div class="field wide"><label class="label" for="company">Registered company name</label><input class="inp" id="company" name="company" value="${esc(b.company)}" autocomplete="organization"><div class="err" id="e-company"></div></div>
+      <div class="field"><label class="label" for="rc">CAC registration number</label><input class="inp" id="rc" name="rc" value="${esc(b.rc)}" placeholder="RC 1843322"><div class="err" id="e-rc"></div></div>
+      <div class="field"><label class="label" for="tin">Tax identification number <span class="opt">optional</span></label><input class="inp" id="tin" name="tin" value="${esc(b.tin)}" placeholder="12345678-0001"><div class="hint">Used on VAT invoices. You can add it later.</div></div>
+      <div class="field wide"><label class="label" for="address">Registered address</label><input class="inp" id="address" name="address" value="${esc(b.address)}" autocomplete="street-address"><div class="err" id="e-address"></div></div>
+      <div class="field"><label class="label" for="size">Number of employees</label><select class="sel" id="size" name="size"><option value="">Choose</option>${opt(MTN.SIZE_OPTIONS, b.size)}</select><div class="err" id="e-size"></div></div>
+      <div class="field"><label class="label" for="role">Your role</label><input class="inp" id="role" name="role" value="${esc(b.role)}" placeholder="Head of IT"><div class="err" id="e-role"></div></div>
+      <div class="field wide"><label class="label" for="spend">Expected monthly spend <span class="opt">optional</span></label><select class="sel" id="spend" name="spend"><option value="">Not sure yet</option>${opt(['Under ₦500,000', '₦500,000 to ₦2m', '₦2m to ₦20m', 'Over ₦20m'], b.spend)}</select></div>
+    </div>
+    <div class="stack-s"><h3>Documents</h3><div id="docs" class="stack-s">${docRow('cac', 'CAC certificate', 'PDF or image')}${docRow('id', "Director's ID", 'PDF or image')}</div><div><button type="button" class="btn btn-sm btn-ghost" data-act="sample-docs">${ic('plus', 'ic-s')}Use sample files</button></div></div>
+  </div><div class="card-f"><button class="btn btn-primary">Submit for review</button></div></form>`;
+}
+
+function panelBilling(a) {
+  if (!a.type) return `<section class="card"><div class="empty">${ic('card')}<b>Choose your account type first</b>Then you can add billing details.</div></section>`;
+  const d = a.billing.details || {}, c = a.billing.card, biz = a.type === 'business';
+  return `<form class="card" id="f-bill" novalidate><div class="card-b stack">
+    <div><h2>Billing details and card</h2><p class="muted small" style="margin-top:4px">We bill your usage once a month, at the end of the month.</p></div>
+    <div class="grid2">
+      <div class="field wide"><label class="label" for="bname">${biz ? 'Company name on invoices' : 'Name on invoices'}</label><input class="inp" id="bname" name="bname" value="${esc(d.name || a.business.company || a.name)}"><div class="err" id="e-bname"></div></div>
+      <div class="field wide"><label class="label" for="baddress">Billing address</label><input class="inp" id="baddress" name="baddress" value="${esc(d.address || a.business.address)}"><div class="err" id="e-baddress"></div></div>
+      ${biz ? `<div class="field"><label class="label" for="btin">Tax identification number <span class="opt">optional</span></label><input class="inp" id="btin" name="btin" value="${esc(d.tin || a.business.tin)}"></div>` : ''}
+      <div class="field"><label class="label" for="bcontact">Billing contact email <span class="opt">optional</span></label><input class="inp" id="bcontact" name="bcontact" type="email" value="${esc(d.contact || a.ownerEmail)}"></div>
+    </div>
+    <div class="stack-s"><h3>Card</h3>
+      ${c ? `<div class="cardrow" id="saved-card"><span class="cardchip">${ic('card')}</span><div style="flex:1"><b>${esc(c.brand)} ending ${esc(c.last4)}</b><div class="small muted">Expires ${esc(c.exp)}</div></div><button type="button" class="btn btn-sm" data-act="replace-card">Use a different card</button></div>` : ''}
+      <div id="card-fields" ${c ? 'hidden' : ''}><div class="grid2"><div class="field wide"><label class="label" for="card">Card number</label><input class="inp" id="card" name="card" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456"><div class="err" id="e-card"></div></div>
+        <div class="field"><label class="label" for="exp">Expiry</label><input class="inp" id="exp" name="exp" autocomplete="cc-exp" placeholder="MM/YY"><div class="err" id="e-exp"></div></div>
+        <div class="field"><label class="label" for="cvc">Security code</label><input class="inp" id="cvc" name="cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123"><div class="err" id="e-cvc"></div></div></div>
+        <div class="row wrap"><button type="button" class="btn btn-sm btn-ghost" data-act="fill-card">${ic('card', 'ic-s')}Fill demo details</button><span class="hint" style="margin:0">Fills the billing details and a card. Any card number works here. 4000 0000 0000 0002 is declined.</span></div></div>
+      <div class="note note-in small">${ic('info')}<span>We place a ₦100 charge to check the card and reverse it straight away.${FEATURES.wallet ? ' A wallet also opens with your account, so you can add funds any time.' : ''}</span></div>
+    </div>
+  </div><div class="card-f"><span class="small muted" id="bill-wait"></span><button class="btn btn-primary" id="bill-btn">${hasBilling(a) ? 'Save changes' : 'Save and continue'}</button></div></form>`;
+}
+
+/* ---------- home: overview once active ---------- */
+function waiting(a) {
+  return head(esc(MTN.tname(a)), 'This tenant is still being set up.') + `<section class="card"><div class="empty">${ic('clock')}<b>Its Owner is finishing set up</b>You will see billing and the cloud console here as soon as it opens, if your role includes them.</div></section>`;
+}
+function overview(a) {
+  const t = a.tenant, bv = MTN.can('billing.view', a), cons = MTN.can('console.open', a), role = MTN.roleOf(a), used = MTN.spend(a), pct = Math.min(100, Math.round((used / t.budget) * 100));
+  const feed = !bv ? [] : [
+    ...MTN.state().audit.filter((x) => x.acct === a.id),
+    ...a.billing.invoices.map((i) => ({ at: i.issued, actor: 'Billing', text: `Issued invoice ${i.id} for ${naira(i.total)}` })),
+    ...a.billing.payments.filter((p) => p.status === 'Succeeded' && p.kind !== 'card_check').map((p) => ({ at: p.at, actor: p.method, text: p.kind === 'topup' ? `Added ${naira(p.amount)} to the wallet` : p.kind === 'credit' ? `Service credit of ${naira(p.amount)}` : `Paid ${naira(p.amount)} towards ${p.invoice}` })),
+  ].sort((x, y) => y.at - x.at).slice(0, 6);
+  const just = ui.last === 'activating';
+  const consolePanel2 = cons
+    ? `<section class="panel-dark open ${just ? 'just' : ''}"><div class="openhead"><span class="lockico">${ic('unlock', 'ic-l')}</span><div class="grow"><h2>Your cloud console is open</h2><p>Deploy services up to your monthly budget of ${naira(t.budget)}.</p></div><a class="btn btn-dark btn-lg" href="morpheus.html" target="_blank" rel="noopener">Open cloud console ${ic('ext', 'ic-s')}</a></div></section>`
+    : `<section class="card card-b"><div class="note note-in">${ic('lock')}<div><b>The cloud console is not part of your role</b>Your role in ${esc(MTN.tname(a))} is ${esc(role ? role.name : '')}, which covers the portal only. Ask an Owner or Administrator if you need the console.</div></div></section>`;
+  const susp = a.suspension ? `<div class="note note-er" style="margin-bottom:16px">${ic('lock')}<div><b>Your account is suspended</b>${esc(a.suspension.reason)}. New deployments are blocked until MTN Cloud support restores it.</div></div>` : '';
+  return susp + head(`Hello, ${esc(first(MTN.who().name || a.name))}`, bv ? `You are in ${esc(MTN.tname(a))}. This is where you manage billing, budget and messages.` : `You are in ${esc(MTN.tname(a))}.`) +
+    `<div class="stack">${consolePanel2}${Onb.homeCard(a)}
+    ${bv ? `<div class="grid3">
+      <section class="card card-b"><div class="stat-l">Budget this month</div><div class="big">${naira(used)}</div><div class="small muted" style="margin:4px 0 12px">of ${naira(t.budget)}</div><div class="meter ${pct >= 100 ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div><div style="margin-top:14px"><a class="btn btn-sm" href="#/billing/budget">${MTN.can('budget.request', a) ? 'Request more budget' : 'See your budget'}</a></div></section>
+      ${FEATURES.wallet ? `<section class="card card-b"><div class="stat-l">Wallet</div><div class="big">${naira(a.billing.wallet.balance)}</div><div class="small muted" style="margin:4px 0 12px">available</div>${MTN.can('billing.pay', a) ? '<button class="btn btn-sm" data-act="add-funds">Add funds</button>' : ''}</section>` : `<section class="card card-b"><div class="stat-l">Card on file</div><div class="big" style="font-size:22px">${esc(a.billing.card.brand)} ${esc(a.billing.card.last4)}</div><div class="small muted" style="margin:4px 0 12px">billed at the end of the month</div><a class="btn btn-sm" href="#/billing">Manage billing</a></section>`}
+      <section class="card card-b"><div class="stat-l">Account</div><div style="margin-bottom:8px"><span class="pill p-ok">${ic('check', 'ic-s')}Verified</span></div><dl class="kv"><dt>Type</dt><dd>${CLASS_LABEL[a.cls]}</dd><dt>Tenant</dt><dd>${esc(t.id)}</dd></dl></section>
+    </div>
+    <section class="card"><div class="card-h"><h3>Recent activity</h3></div><div class="card-b">${feed.length ? `<ul class="feed">${feed.map((x) => `<li>${esc(x.text)}<div class="t">${fmtRel(x.at)} by ${esc(x.actor)}</div></li>`).join('')}</ul>` : '<p class="muted small">Nothing yet.</p>'}</div></section>` : ''}</div>`;
+}
+
+/* ---------- messages and account ---------- */
+function messagesPage() {
+  const list = MTN.state().outbox.filter(MTN.visible);
+  return head('Messages', 'Everything we have emailed or texted you, in one place.') + (list.length ? list.map((m) => `<section class="card card-b msgcard"><div class="row small faint">${ic(m.ch === 'sms' ? 'phone' : 'mail', 'ic-s')}<span>${m.ch === 'sms' ? 'Text message' : 'Email'}</span><span class="sp"></span><span>${fmtDT(m.at)}</span></div><h3 style="margin:6px 0">${esc(m.subject)}</h3><div class="muted" style="white-space:pre-wrap">${esc(m.body)}</div>${m.cta ? `<div style="margin-top:12px"><a class="btn btn-sm btn-primary" href="${esc(m.cta.href)}" target="_blank" rel="noopener">${esc(m.cta.label)}</a></div>` : ''}</section>`).join('') : `<section class="card"><div class="empty">${ic('mail')}<b>No messages yet</b>Emails and texts about your account appear here.</div></section>`);
+}
+
+/* ---------- render ---------- */
+function render() {
+  Comms.tick();
+  const a = MTN.me();
+  const lite = (page) => { $('#top').innerHTML = `<a class="brand" href="#/home"><span class="brand-mark">MTN</span><span>Cloud <small>Portal</small></span></a><div class="top-r">${MTN.demoMenu()}<button class="iconbtn" data-act="signout">${ic('out', 'ic-s')}Sign out</button></div>`; $('#nav').innerHTML = ''; $('#page').innerHTML = page; };
+  if (!a) { if (!MTN.who()) { location.href = 'index.html'; return; } lite(Acc.noTenant()); return; }
+  if (MTN.state().pick) { lite(Acc.chooser()); return; }
+  if (MTN.locked(a)) { $('#top').innerHTML = topbar(a); $('#nav').innerHTML = ''; $('#page').innerHTML = Acc.banner() + Acc.locked(a); return; }
+  if (route() === 'budget') { location.replace('#/billing/budget'); return; }
+  if (route() === 'account') { location.replace('#/identity/' + (parts()[1] === 'people' ? 'users' : parts()[1] || '')); return; }
+  const r = route();
+  $('#top').innerHTML = topbar(a); $('#nav').innerHTML = nav(a);
+  const noBilling = () => head('Billing and cost', '') + `<section class="card"><div class="empty">${ic('lock')}<b>Billing is not part of your role</b>Ask an Owner or Administrator if you need to see billing and cost.</div></section>`;
+  const v = { home: () => (a.status === 'active' ? overview(a) : MTN.isOwner(a) ? journey(a) : waiting(a)), billing: () => (MTN.can('billing.view', a) ? Bill.render(a, parts()[1]) : noBilling()), messages: messagesPage, support: () => Hd.render(a, parts()), onboarding: () => Onb.render(a, parts()), notices: () => Comms.render(a, parts()), identity: () => Acc.render(a, parts()[1]) }[r] || (() => (MTN.isOwner(a) ? journey(a) : waiting(a)));
+  $('#page').innerHTML = Acc.banner() + Comms.banners(a) + v();
+  Hd.chatMount(a);
+  ui.last = a.status; if (r === 'messages') { MTN.state().outbox.forEach((m) => { if (MTN.visible(m)) m.read = true; }); MTN.save(); }
+}
+MTN.render = render;
+window.addEventListener('hashchange', () => { ui.step = null; render(); scrollTo(0, 0); });
+setInterval(() => { const a = MTN.me(); const el = $('#act-prog'); if (a && a.status === 'activating' && el) el.style.width = Math.max(6, Math.min(96, ((Date.now() - (a.activateAt - 2800)) / 2800) * 100)) + '%'; }, 250);
+
+/* ---------- interactions ---------- */
+function fail(form, r) {
+  $$('.err', form).forEach((e) => { e.textContent = ''; }); $$('.bad', form).forEach((e) => e.classList.remove('bad'));
+  const e = $('#e-' + r.field, form) || $('.err', form); if (e) e.textContent = r.error;
+  const i = $('#' + r.field, form); if (i) { i.classList.add('bad'); i.focus(); }
+}
+function cardModal(title, after) {
+  MTN.modal(title, `<div class="stack-s"><div class="field"><label class="label" for="mcard">Card number</label><input class="inp" id="mcard" name="card" inputmode="numeric" placeholder="1234 5678 9012 3456"></div><div class="grid2"><div class="field"><label class="label" for="mexp">Expiry</label><input class="inp" id="mexp" name="exp" placeholder="MM/YY"></div><div class="field"><label class="label" for="mcvc">Security code</label><input class="inp" id="mcvc" name="cvc" inputmode="numeric" maxlength="4"></div></div><div class="err" id="mc-err"></div><button type="button" class="btn btn-sm btn-ghost" data-act="fill-mcard">${ic('card', 'ic-s')}Fill demo card</button></div>`,
+    { submitLabel: 'Save card', onSubmit: (fd) => { const a = MTN.me(); const r = A.saveBilling(a, a.billing.details, { num: fd.get('card'), exp: fd.get('exp'), cvc: fd.get('cvc') }); if (!r.ok) { $('#mc-err').textContent = r.error; return false; } MTN.toast('Card saved', 'The ₦100 check was reversed', 'card'); } });
+}
+
+MTN.act = (name, el) => {
+  const a = MTN.me();
+  switch (name) {
+    case 'acct-toggle': { const m = $('#acct-menu'); m.hidden = !m.hidden; return; }
+    case 'step': ui.step = el.dataset.v; render(); return;
+    case 'goto-billing': ui.step = 'billing'; return;
+    case 'show-sms': MTN.openMessages(); return;
+    case 'replace-card': $('#saved-card').hidden = true; $('#card-fields').hidden = false; $('#card').focus(); return;
+    case 'fill-card': { const f = $('#f-bill'); if (!$('#bname').value.trim()) $('#bname').value = a.business.company || a.name || 'Demo Customer'; if (!$('#baddress').value.trim()) $('#baddress').value = '12 Adeola Odeku Street, Victoria Island, Lagos'; $('#card').value = '4084 0840 8408 4081'; $('#exp').value = '09/30'; $('#cvc').value = '123'; return; }
+    case 'fill-mcard': { $('#mcard').value = '4084 0840 8408 4081'; $('#mexp').value = '09/30'; $('#mcvc').value = '123'; return; }
+    case 'fill-name': $('#name').value = 'Ada Obi'; return;
+    case 'fill-phone': $('#phone').value = '080' + String(Math.floor(10000000 + Math.random() * 89999999)); return; // a fresh number each time: one number verifies one account
+    case 'fill-otp': { const m = MTN.state().outbox.find((x) => x.ch === 'sms' && x.to === a.phone.number); if (m) { $('#otp').value = (m.body.match(/\d{6}/) || [''])[0]; $('#otp').focus(); } return; }
+    case 'fill-inv': $('#ispend').value = '₦2m to ₦20m'; $('#icontact').value = 'accounts.payable@example.ng'; $('#ireason').value = 'Our finance team pays suppliers by bank transfer, so invoicing fits how we work.'; return;
+    case 'fill-bud': { const r = document.querySelector('input[name=bamount]'); if (r) r.checked = true; } $('#breason').value = 'We are moving a new application to the cloud this quarter and need more room to deploy.'; return;
+    case 'fill-biz': { const v = { company: 'Kora Freight & Logistics Ltd', rc: 'RC 1843322', tin: '21880011-0001', address: '12 Adeola Odeku Street, Victoria Island, Lagos', size: '51 to 250', role: 'Head of IT', spend: '₦500,000 to ₦2m' }; Object.entries(v).forEach(([k, x]) => { $('#' + k).value = x; }); ui.docs = [{ id: uid(), kind: 'cac', name: 'cac-certificate.pdf', size: 412000 }, { id: uid(), kind: 'id', name: 'director-id.jpg', size: 880000 }]; $('#docs').innerHTML = docRow('cac', 'CAC certificate', 'PDF or image') + docRow('id', "Director's ID", 'PDF or image'); return; }
+    case 'sample-docs': ui.docs = [{ id: uid(), kind: 'cac', name: 'cac-certificate.pdf', size: 412000 }, { id: uid(), kind: 'id', name: 'director-id.jpg', size: 880000 }]; $('#docs').innerHTML = docRow('cac', 'CAC certificate', 'PDF or image') + docRow('id', "Director's ID", 'PDF or image'); return;
+    case 'bud': { const t = a.tenant; $('#bamount').value = Math.round(t.budget * +el.dataset.m); return; }
+    case 'edit-card': cardModal('Replace card'); return;
+    case 'add-funds': MTN.modal('Add funds to your wallet', `<div class="stack-s"><div class="field"><label class="label" for="amt">Amount</label><div class="pre" data-pre="₦"><input class="inp" id="amt" name="amt" inputmode="numeric" value="100000"></div><div class="err" id="amt-err"></div></div><div class="field"><span class="label">How will you pay?</span><div class="stack-s"><label class="optcard" style="padding:12px"><input type="radio" name="channel" value="Card" checked><div><b>Card</b><span class="small muted">Charged to your card on file now.</span></div></label><label class="optcard" style="padding:12px"><input type="radio" name="channel" value="Bank transfer"><div><b>Bank transfer</b><span class="small muted">To account number ${esc(MTN.walletAccount(a))} at Wema Bank. Demo: credited at once.</span></div></label></div></div></div>`, { submitLabel: 'Add funds', onSubmit: (fd) => { const r = A.topUp(MTN.me(), fd.get('amt'), fd.get('channel')); if (!r.ok) { $('#amt-err').textContent = r.error; return false; } MTN.toast('Funds added', 'Your wallet balance is updated', 'wallet'); } }); return;
+    case 'edit-details': { const d = a.billing.details; MTN.modal('Edit billing details', `<div class="stack-s"><div class="field"><label class="label" for="mname">Name on invoices</label><input class="inp" id="mname" name="name" value="${esc(d.name)}"></div><div class="field"><label class="label" for="maddr">Billing address</label><input class="inp" id="maddr" name="address" value="${esc(d.address)}"></div><div class="field"><label class="label" for="mtin">Tax ID <span class="opt">optional</span></label><input class="inp" id="mtin" name="tin" value="${esc(d.tin)}"></div><div class="field"><label class="label" for="mcon">Billing contact email</label><input class="inp" id="mcon" name="contact" type="email" value="${esc(d.contact)}"></div><div class="err" id="md-err"></div></div>`, { submitLabel: 'Save', onSubmit: (fd) => { const x = MTN.me(); const r = A.saveBilling(x, { name: fd.get('name'), address: fd.get('address'), tin: fd.get('tin'), contact: fd.get('contact') }, null); if (!r.ok) { $('#md-err').textContent = r.error; return false; } MTN.toast('Billing details saved'); } }); return; }
+    case 'apply-inv': MTN.modal('Apply for invoicing', `<div class="stack-s"><p class="muted small">Our finance team reviews each application against our invoicing criteria. You keep paying by card until it is decided.</p><div class="field"><label class="label" for="ispend">Expected monthly spend</label><select class="sel" id="ispend" name="spend"><option value="">Choose</option>${['Under ₦500,000', '₦500,000 to ₦2m', '₦2m to ₦20m', 'Over ₦20m'].map((x) => `<option>${x}</option>`).join('')}</select></div><div class="field"><label class="label" for="icontact">Accounts payable email</label><input class="inp" id="icontact" name="contact" type="email"></div><div class="field"><label class="label" for="ireason">Why do you prefer invoicing? <span class="opt">optional</span></label><textarea class="ta" id="ireason" name="reason"></textarea></div><div class="err" id="inv-err"></div><button type="button" class="btn btn-sm btn-ghost" data-act="fill-inv">Fill sample details</button></div>`, { submitLabel: 'Send application', onSubmit: (fd) => { const r = A.applyInvoicing(MTN.me(), { spend: fd.get('spend'), contact: fd.get('contact'), reason: fd.get('reason') }); if (!r.ok) { $('#inv-err').textContent = r.error; return false; } MTN.toast('Application sent', 'We will email you the decision', 'mail'); } }); return;
+    default: if (Comms.act(name, el, a)) return; if (Onb.act(name, el, a)) return; if (Hd.act(name, el, a)) return; if (Acc.act(name, el, a)) return; if (window.Bill) Bill.act(name, el, a);
+  }
+};
+document.addEventListener('click', (e) => { const m = $('#acct-menu'); if (m && !m.hidden && !e.target.closest('.menu-wrap')) m.hidden = true; });
+
+document.addEventListener('change', (e) => {
+  const inp = e.target.closest('input[data-doc]'); if (!inp || !inp.files[0]) return;
+  const f = inp.files[0], kind = inp.dataset.doc; ui.docs = (ui.docs || []).filter((x) => x.kind !== kind); ui.docs.push({ id: uid(), kind, name: f.name, size: f.size });
+  $('#docs').innerHTML = docRow('cac', 'CAC certificate', 'PDF or image') + docRow('id', "Director's ID", 'PDF or image');
+});
+
+document.addEventListener('submit', (e) => {
+  const f = e.target; if (!f.id) return; e.preventDefault(); const a = MTN.me(), fd = new FormData(f);
+  if (f.id === 'f-type') { const r = A.setType(a, fd.get('name'), fd.get('type')); if (!r.ok) fail(f, r); else { ui.step = null; ui.docs = null; } }
+  else if (f.id === 'f-phone') { const r = A.sendOtp(a, fd.get('phone')); if (!r.ok) fail(f, r); else { MTN.toast('Code sent', `Text sent to ${r.number}. Open Messages to read it.`, 'phone'); setTimeout(() => { const o = $('#otp'); if (o) o.focus(); }, 30); } }
+  else if (f.id === 'f-otp') { const r = A.verifyOtp(a, fd.get('otp')); if (!r.ok) { fail(f, { field: 'otp', error: r.error }); } else MTN.toast('Phone number confirmed', 'Next, add your billing details', 'check'); if (r.ok) ui.step = null; }
+  else if (f.id === 'f-biz') { const r = A.submitBusiness(a, { company: fd.get('company'), rc: fd.get('rc'), tin: fd.get('tin'), address: fd.get('address'), size: fd.get('size'), role: fd.get('role'), spend: fd.get('spend'), docs: ui.docs || [] }); if (!r.ok) fail(f, r); else { ui.step = null; MTN.toast('Submitted for review', 'We will email you when it is done', 'mail'); } }
+  else if (f.id === 'f-bill') {
+    const details = { name: fd.get('bname'), address: fd.get('baddress'), tin: fd.get('btin') || '', contact: fd.get('bcontact') || '' };
+    const cardOpen = !$('#card-fields').hidden; const card = cardOpen ? { num: fd.get('card'), exp: fd.get('exp'), cvc: fd.get('cvc') } : null;
+    const btn = $('#bill-btn'); btn.disabled = true; $('#bill-wait').innerHTML = card ? '<span class="spin"></span> Checking with your bank' : '';
+    setTimeout(() => { const r = A.saveBilling(MTN.me(), details, card); const form = $('#f-bill'); if (!r.ok && form) { btn.disabled = false; $('#bill-wait').textContent = ''; fail(form, r); } else { ui.step = null; MTN.toast('Billing saved', card ? 'The ₦100 check was reversed' : '', 'card'); } }, card ? 900 : 100);
+  }
+  else if (f.id === 'f-budget') { const r = A.requestBudget(a, MTN.digits(fd.get('bamount')), fd.get('breason')); if (!r.ok) fail(f, r.field ? r : { field: 'bamount', error: r.error }); else MTN.toast('Request sent', 'We will email you the decision', 'mail'); }
+});
+
+setInterval(() => { Sup.engine(); }, 4000);
+render();
+</script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

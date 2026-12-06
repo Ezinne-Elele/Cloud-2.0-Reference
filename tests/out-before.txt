@@ -1,0 +1,106 @@
+FAIL  A-01       A suspended person stays suspended after directory sync
+      "active"
+FAIL  A-02       Separation of duties is checked on every path
+      THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:27:16
+FAIL  A-03       Admin roles cannot be requested; privileged roles need two approvers; no self-approval
+      THREW TypeError: Cannot read properties of undefined (reading 'id') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:40:70
+FAIL  A-03b      A temporary role ends by itself and the end is logged
+      THREW TypeError: Cannot read properties of undefined (reading 'id') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:50:86
+FAIL  A-04       One person cannot approve two steps of a notice; Legal groups are not editable by Communications
+      {"svc":true,"steps":["sec:ok","comms:ok","legal:ok"],"approvedByLola":0,"disabledCanDecide":true}
+FAIL  A-05       Movers lose access given by hand; leavers are cleared; rejoiners start clean
+      THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:68:6
+FAIL  A-06       No central role carries a granular app role; groups map to app roles
+      {"granular":["l1","l2","l3","lead","duty","supportadmin","onbmgr","onbarch","onbeng","commsauth","commsappr","commsmgr"],"l2":["l2"]}
+FAIL  A-07       The auditor can read the staff access log
+      {}
+FAIL  A-08       The audit right is held only by auditors and admins
+      []
+FAIL  A-09       Read-only staff cannot change data; checks live in the domain functions
+      {"mgr":true,"note":true,"release":true,"review":true,"budget":true,"month":true,"route":true,"defaultActor":true}
+FAIL  A-10       Credits cannot exceed the invoice; large credits need a second approver
+      THREW TypeError: Cannot read properties of undefined (reading '0') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:102:63
+FAIL  A-10b      Small credits add up to no more than the invoice
+      {"n":40,"total":674455}
+FAIL  A-11       Every staff admin counts, and sync never removes the last one
+      THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:111:66
+FAIL  A-12       The audit records the session actor, refusals, before and after; nothing is capped
+      THREW TypeError: St.accessLog is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:119:18
+FAIL  A-13       Demo shortcuts sit behind one flag
+      THREW TypeError: w.MTN.setDemo is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:125:69
+FAIL  A-14       Engineers get no standing access to customer tenants (design only in the demo)
+      "Operator (master tenant)"
+FAIL  A-15       Packages carry only the audit right; app roles end with the app
+      ["finance.decide"]
+FAIL  A-16       The review covers every grant; nobody reviews their own; removal takes the grant only
+      THREW TypeError: St.setAccess is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:140:66
+FAIL  A-17       Wrong codes lock sign-in across restarts; the second step cannot be switched off
+      {"mfa":false}
+FAIL  A-18       Nobody changes their own app roles; admin roles only from a staff access admin
+      {}
+FAIL  A-19       People come from the directory by id, not built-in names
+      {}
+FAIL  A-20       Suspending or losing someone hands their work back
+      {"assignee":"Babatunde Ola","inGroup":true}
+FAIL  A-21       Large budgets need two people; finance cannot approve more than asked
+      THREW TypeError: Cannot read properties of undefined (reading '0') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:172:111
+FAIL  A-22       Packages are not re-created on reload; a saved change persists
+      ["risk","finance","cloud","support","l1","l2","l3","lead","duty","supportadmin","staffadmin","auditor","onbmgr","onbarch","onbeng","commsauth","commsappr","commsmgr","demoadmin","insights","nightshiftc0w"]
+FAIL  B-01       An invited address joins only after confirming the email and accepting
+      THREW TypeError: A.confirmEmail is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:187:106
+FAIL  B-02       A provider cannot sign in to someone else's account
+      {}
+FAIL  B-03       Members never see codes or another tenant's mail
+      {"sawCode":true,"sawOther":true}
+FAIL  B-04       Customer billing actions check the role
+      {"pay":true,"top":true,"contacts":true,"alerts":true}
+FAIL  B-05       Type and verified business details are locked after activation
+      {}
+FAIL  B-06       One mobile number verifies one account
+      [true,true]
+FAIL  B-07       Password guessing locks; recovery works
+      THREW TypeError: A.requestReset is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:218:66
+FAIL  B-08       Onboarding asks Finance for the budget instead of setting it
+      {}
+FAIL  B-09       Billing mail reaches the billing contacts
+      []
+FAIL  B-10       Month-end bills the closed month
+      "2026-11"
+FAIL  B-11       Staff budgets are Morpheus levels; going below spend must be confirmed
+      {}
+FAIL  B-12       Only verified businesses apply for invoicing
+      {"pass":false}
+FAIL  B-13       A tenant can have two Owners and hand over
+      THREW TypeError: A.makeOwner is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:243:94
+FAIL  B-15       Marketing consent is per person
+      THREW TypeError: C.A.setConsent is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:248:89
+FAIL  B-16       Onboarding deletion removes copies of messages and audit lines
+      {}
+FAIL  B-18       Invoice numbers come from one sequence
+      ["INV-202611-1043","INV-202611-1043"]
+FAIL  C-01       Communications policy has limits; the breach clock belongs to Legal
+      {}
+FAIL  C-02       Only Finance changes onboarding prices
+      {}
+FAIL  C-03       One VAT rate everywhere
+      0.2
+FAIL  C-04       An event published while a subscriber is down is queued
+      {"before":4,"after":4}
+FAIL  C-05       Exports need the export right and are logged
+      THREW TypeError: w.BOX.exportCsv is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:280:20
+FAIL  C-06       Account managers come from the directory
+      THREW TypeError: w.BOX.managers is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:283:126
+FAIL  C-08       Recording a transfer needs a bank reference
+      {}
+FAIL  C-09       Desk actions check the desk role inside the engine; the demo clock hides when the flag is off
+      THREW TypeError: w.MTN.setDemo is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:291:9
+FAIL  C-10       The design is signed off by someone other than its author
+      {}
+FAIL  C-12       Insights exports are logged
+      THREW TypeError: w.BOX.exportCsv is not a function |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:300:155
+FAIL  D-1        Staff addresses cannot sign up as customers
+      {"pass":false}
+FAIL  MIGRATION  A saved state from before the fixes loads and lands in the new model
+      THREW TypeError: Cannot read properties of undefined (reading 'MTN-Support-L2') |     at /Users/zinnymay/Documents/CAREER/DELL/MTN_CSP/Projects/Service-Catalog/CloudDemos/portal/tests/run.js:310:27
+
+0 of 52 passed. Script errors: none

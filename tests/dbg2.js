@@ -1,0 +1,10 @@
+const H = require('./harness'); const w = H.win(); const O = w.Onb, A = O.A;
+const d = Object.values(w.MTN.state().accounts).find((a) => a.ownerEmail === 'kunle.ajayi@deltashield.ng');
+d.onb = null;
+const SEED = O.SEEDON; SEED.on = true;
+console.log('start', JSON.stringify(A.start(d, { name: d.name, title: 'x', email: d.ownerEmail, phone: '+2348020000000' })));
+console.log('consent', JSON.stringify(A.consent(d, d.name)), d.onb.status);
+console.log('submit', JSON.stringify(A.submit(d, d.name)), d.onb.status);
+console.log('qualify', JSON.stringify(A.qualify(d, 'Migration', 'Kelechi Nwosu', 'Halima Sani', 'Chiamaka Eze')), d.onb.status);
+console.log('propose', JSON.stringify(A.propose(d, { type: 'kickoff', at: Date.now() + 3600000 }, 'Chiamaka Eze')));
+process.exit(0);

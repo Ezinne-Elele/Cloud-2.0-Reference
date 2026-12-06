@@ -1,0 +1,52 @@
+OK   (a) Staff sign-in with a wrong then right code lands on the launcher :: That code is not right. 4 tries left.
+OK   (a) Users page shows packages, sources and starred grants
+OK   (a) Access packages list no Support L1/L2 central roles
+OK   (a) Group mappings visible: MTN-Support-L2 gives Support L2
+OK   (a) Access log shows the sign-in, with before/after columns
+OK   (b) Desk Access page shows group mappings and people
+OK   (b) Chidi is now L2 on the desk :: ["l2"]
+OK   (b) Rotimi has no button to change his own roles
+OK   (b) Desk assignment pool comes from the directory (Chidi in, Kemi out) :: ["Demo Admin","Grace Akpan","Ifeoma Nnaji","Babatunde Ola","Tolu Bamidele","Uche Eze","Funke Adebayo","Emeka Obi","Rotimi Alade","Chidi Okafor"]
+OK   (c) The new person signs in and sees Insights
+OK   (d) Admin roles are not offered for temporary access :: ["Support desk: Support L1","Support desk: Support L2","Support desk: Support L3","Support desk: Team lead"]
+OK   (d) Approved: Zainab can open Customers
+OK   (d) It ended by itself and the end is logged
+OK   (e) Suspended: ticket back to the queue, release logged :: {"status":"disabled","assignee":null,"logged":true}
+OK   (e) Sync does not turn him back on :: disabled
+OK   (f) A mapping that gives both sides of a pair is refused on screen :: Separation of duties: Kemi Shittu would hold both sides of "Reviewing business signups and deciding finance requests".
+OK   (g) After sign-up: "Confirm your email" banner
+OK   (g) The confirmation link confirms the email
+OK   (g) Individual verified, card added, console opens (status active) :: active
+OK   (g) The cloud console page opens
+OK   (g) Kemi approves the business in Verification :: {"r":{"ok":true},"st":"passed"}
+OK   (h) Invitation is created as invited (not active) :: invited
+OK   (h) Kunle changes a member's role
+OK   (h) Kunle raises a ticket
+OK   (h) Onboarding page renders
+OK   (h) Notices page renders
+OK   (h) Unenforced settings are labelled Design only
+OK   (i) A notice is written, approved by different people, and scheduled or sent :: {"status":"scheduled","out":["svc:ok","noc:ok","comms:ok"],"checks":false}
+OK   (i) The breach clock cannot be changed by Communications :: ndpcHours must be between 1 and 72.
+OK   (j) An expired code is refused
+OK   (j) A wrong email is refused with a message
+OK   (j) Integration outage: new events queue for the down subscriber :: [1,2]
+OK   (j) Two tabs: a change in one shows in the other after reload :: disabled
+OK   Phone width: index.html
+OK   Phone width: console.html
+OK   Phone width: console.html#/billing
+OK   Phone width: console.html#/identity/users
+OK   Phone width: morpheus.html
+OK   Phone width: staff-signin.html
+OK   Phone width: staff-home.html
+OK   Phone width: staff-access.html
+OK   Phone width: customers.html
+OK   Phone width: verification.html
+OK   Phone width: billing.html
+OK   Phone width: insights.html
+OK   Phone width: platform.html
+OK   Phone width: desk.html
+OK   Phone width: comms.html
+OK   Phone width: onboarding.html
+OK   No console errors on any page :: []
+
+50 of 50 steps passed. Console errors: 0

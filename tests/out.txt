@@ -1,0 +1,54 @@
+PASS  A-01       A suspended person stays suspended after directory sync
+PASS  A-02       Separation of duties is checked on every path
+PASS  A-03       Admin roles cannot be requested; privileged roles need two approvers; no self-approval
+PASS  A-03b      A temporary role ends by itself and the end is logged
+PASS  A-04       One person cannot approve two steps of a notice; Legal groups are not editable by Communications
+PASS  A-05       Movers lose access given by hand; leavers are cleared; rejoiners start clean
+PASS  A-06       No central role carries a granular app role; groups map to app roles
+PASS  A-07       The auditor can read the staff access log
+PASS  A-08       The audit right is held only by auditors and admins
+PASS  A-09       Read-only staff cannot change data; checks live in the domain functions
+PASS  A-10       Credits cannot exceed the invoice; large credits need a second approver
+PASS  A-10b      Small credits add up to no more than the invoice
+PASS  A-11       Every staff admin counts, and sync never removes the last one
+PASS  A-12       The audit records the session actor, refusals, before and after; nothing is capped
+PASS  A-13       Demo shortcuts sit behind one flag
+PASS  A-14       Engineers get no standing access to customer tenants (design only in the demo)
+PASS  A-15       Packages carry only the audit right; app roles end with the app
+PASS  A-16       The review covers every grant; nobody reviews their own; removal takes the grant only
+PASS  A-17       Wrong codes lock sign-in across restarts; the second step cannot be switched off
+PASS  A-18       Nobody changes their own app roles; admin roles only from a staff access admin
+PASS  A-19       People come from the directory by id, not built-in names
+PASS  A-20       Suspending or losing someone hands their work back
+PASS  A-21       Large budgets need two people; finance cannot approve more than asked
+PASS  A-22       Packages are not re-created on reload; a saved change persists
+PASS  B-01       An invited address joins only after confirming the email and accepting
+PASS  B-02       A provider cannot sign in to someone else's account
+PASS  B-03       Members never see codes or another tenant's mail
+PASS  B-04       Customer billing actions check the role
+PASS  B-05       Type and verified business details are locked after activation
+PASS  B-06       One mobile number verifies one account
+PASS  B-07       Password guessing locks; recovery works
+PASS  B-08       Onboarding asks Finance for the budget instead of setting it
+PASS  B-09       Billing mail reaches the billing contacts
+PASS  B-10       Month-end bills the closed month
+PASS  B-11       Staff budgets are Morpheus levels; going below spend must be confirmed
+PASS  B-12       Only verified businesses apply for invoicing
+PASS  B-13       A tenant can have two Owners and hand over
+PASS  B-15       Marketing consent is per person
+PASS  B-16       Onboarding deletion removes copies of messages and audit lines
+PASS  B-18       Invoice numbers come from one sequence
+PASS  C-01       Communications policy has limits; the breach clock belongs to Legal
+PASS  C-02       Only Finance changes onboarding prices
+PASS  C-03       One VAT rate everywhere
+PASS  C-04       An event published while a subscriber is down is queued
+PASS  C-05       Exports need the export right and are logged
+PASS  C-06       Account managers come from the directory
+PASS  C-08       Recording a transfer needs a bank reference
+PASS  C-09       Desk actions check the desk role inside the engine; the demo clock hides when the flag is off
+PASS  C-10       The design is signed off by someone other than its author
+PASS  C-12       Insights exports are logged
+PASS  D-1        Staff addresses cannot sign up as customers
+PASS  MIGRATION  A saved state from before the fixes loads and lands in the new model
+
+52 of 52 passed. Script errors: none

@@ -1,0 +1,320 @@
+{
+  "at": "2026-11-13T16:22:14.179Z",
+  "passed": 52,
+  "total": 52,
+  "results": [
+    {
+      "id": "A-01",
+      "name": "A suspended person stays suspended after directory sync",
+      "ok": true,
+      "detail": "\"disabled\""
+    },
+    {
+      "id": "A-02",
+      "name": "Separation of duties is checked on every path",
+      "ok": true,
+      "detail": "{\"a\":true,\"b\":true,\"c\":true,\"mapping\":\"Separation of duties: Kemi Shittu would hold both sides of \\\"Reviewing business signups and deciding finance requests\\\".\",\"revive\":\"Separation of duties: Kemi Shittu would hold both sides of \\\"Reviewing business signups and deciding finance requests\\\".\",\"anyConflict\":false}"
+    },
+    {
+      "id": "A-03",
+      "name": "Admin roles cannot be requested; privileged roles need two approvers; no self-approval",
+      "ok": true,
+      "detail": "{\"adm\":\"This role cannot be asked for. Admin roles are given only by a staff access admin.\",\"first\":{\"ok\":true,\"second\":true},\"again\":\"You already approved this. A different admin must give the second approval.\",\"second\":\"Separation of duties: Kemi Shittu would hold both sides of \\\"Reviewing business signups and deciding finance requests\\\".\"}"
+    },
+    {
+      "id": "A-03b",
+      "name": "A temporary role ends by itself and the end is logged",
+      "ok": true,
+      "detail": "{\"had\":true}"
+    },
+    {
+      "id": "A-04",
+      "name": "One person cannot approve two steps of a notice; Legal groups are not editable by Communications",
+      "ok": true,
+      "detail": "{\"legal\":\"Legal and regulatory is owned outside Communications. A staff access admin changes it.\",\"svc\":true,\"steps\":[\"sec:ok\",\"comms:You already approved another step of this notice. A different person must approve this one.\"],\"approvedByLola\":1,\"disabledCanDecide\":false}"
+    },
+    {
+      "id": "A-05",
+      "name": "Movers lose access given by hand; leavers are cleared; rejoiners start clean",
+      "ok": true,
+      "detail": "{\"moved\":{\"apps\":[\"desk\"],\"customers\":[],\"desk\":[\"l2\"]},\"left\":{\"status\":\"disabled\",\"manual\":0},\"back\":[\"support\"]}"
+    },
+    {
+      "id": "A-06",
+      "name": "No central role carries a granular app role; groups map to app roles",
+      "ok": true,
+      "detail": "{\"granular\":[],\"l2\":[\"l2\"]}"
+    },
+    {
+      "id": "A-07",
+      "name": "The auditor can read the staff access log",
+      "ok": true,
+      "detail": "{}"
+    },
+    {
+      "id": "A-08",
+      "name": "The audit right is held only by auditors and admins",
+      "ok": true,
+      "detail": "[\"demo.admin@mtncloud.ng\",\"aisha.bello@mtncloud.ng\",\"chuka.obi@mtncloud.ng\"]"
+    },
+    {
+      "id": "A-09",
+      "name": "Read-only staff cannot change data; checks live in the domain functions",
+      "ok": true,
+      "detail": "{\"mgr\":false,\"note\":false,\"release\":false,\"review\":false,\"budget\":false,\"month\":false,\"route\":false,\"defaultActor\":false}"
+    },
+    {
+      "id": "A-10",
+      "name": "Credits cannot exceed the invoice; large credits need a second approver",
+      "ok": true,
+      "detail": "{\"big\":{\"ok\":true,\"second\":true},\"over\":\"Credits on INV-202609-1041 cannot add up to more than the invoice. At most ₦0 is left.\",\"self\":\"You asked for this credit, so a different finance approver must decide.\"}"
+    },
+    {
+      "id": "A-10b",
+      "name": "Small credits add up to no more than the invoice",
+      "ok": true,
+      "detail": "{\"n\":1,\"total\":674455}"
+    },
+    {
+      "id": "A-11",
+      "name": "Every staff admin counts, and sync never removes the last one",
+      "ok": true,
+      "detail": "{\"give\":{\"ok\":true},\"inGrants\":true,\"admins\":1,\"kept\":\"Aisha Bello\"}"
+    },
+    {
+      "id": "A-12",
+      "name": "The audit records the session actor, refusals, before and after; nothing is capped",
+      "ok": true,
+      "detail": "{\"actorId\":\"aisha.bello@mtncloud.ng\",\"refused\":2,\"live\":5001,\"archived\":229}"
+    },
+    {
+      "id": "A-13",
+      "name": "Demo shortcuts sit behind one flag",
+      "ok": true,
+      "detail": "{\"r1\":false,\"r2\":true}"
+    },
+    {
+      "id": "A-14",
+      "name": "Engineers get no standing access to customer tenants (design only in the demo)",
+      "ok": true,
+      "detail": "\"Operator (master tenant only; customer tenants through a ticket grant)\""
+    },
+    {
+      "id": "A-15",
+      "name": "Packages carry only the audit right; app roles end with the app",
+      "ok": true,
+      "detail": "[\"audit.read\"]"
+    },
+    {
+      "id": "A-16",
+      "name": "The review covers every grant; nobody reviews their own; removal takes the grant only",
+      "ok": true,
+      "detail": "{\"self\":\"You cannot review your own access.\",\"items\":76}"
+    },
+    {
+      "id": "A-17",
+      "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
+      "ok": true,
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 13 Nov 2026, 17:37.\",\"mfa\":true}"
+    },
+    {
+      "id": "A-18",
+      "name": "Nobody changes their own app roles; admin roles only from a staff access admin",
+      "ok": true,
+      "detail": "{\"self\":\"You cannot change your own roles. Ask another admin.\",\"adminGrant\":\"Admin roles are given only by a staff access admin, so a second person is always involved.\",\"attr\":\"This person cannot open the app.\"}"
+    },
+    {
+      "id": "A-19",
+      "name": "People come from the directory by id, not built-in names",
+      "ok": true,
+      "detail": "{}"
+    },
+    {
+      "id": "A-20",
+      "name": "Suspending or losing someone hands their work back",
+      "ok": true,
+      "detail": "{\"assignee\":null,\"inGroup\":false}"
+    },
+    {
+      "id": "A-21",
+      "name": "Large budgets need two people; finance cannot approve more than asked",
+      "ok": true,
+      "detail": "{\"big\":{\"ok\":true,\"second\":true},\"self\":\"You asked for this change, so a different person must approve it.\",\"more\":\"Choose one of the budget levels Morpheus accepts.\"}"
+    },
+    {
+      "id": "A-22",
+      "name": "Packages are not re-created on reload; a saved change persists",
+      "ok": true,
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftitd\"]"
+    },
+    {
+      "id": "B-01",
+      "name": "An invited address joins only after confirming the email and accepting",
+      "ok": true,
+      "detail": "{\"before\":\"invited\",\"acc\":\"Confirm your email first. We sent you a link.\"}"
+    },
+    {
+      "id": "B-02",
+      "name": "A provider cannot sign in to someone else's account",
+      "ok": true,
+      "detail": "{\"r\":\"An account with this email already signs in another way (google). Sign in that way first, then link github under Identity Center, Sign-in and security.\",\"un\":\"microsoft did not confirm this email address, so we cannot use it to sign you in.\"}"
+    },
+    {
+      "id": "B-03",
+      "name": "Members never see codes or another tenant's mail",
+      "ok": true,
+      "detail": "{\"sawCode\":false,\"sawOther\":false}"
+    },
+    {
+      "id": "B-04",
+      "name": "Customer billing actions check the role",
+      "ok": true,
+      "detail": "{\"pay\":false,\"top\":false,\"contacts\":false,\"alerts\":false}"
+    },
+    {
+      "id": "B-05",
+      "name": "Type and verified business details are locked after activation",
+      "ok": true,
+      "detail": "{\"r1\":\"Your business is verified. Contact support if its details changed.\",\"r2\":\"Your account type is set once you are verified. Contact support if it needs to change.\"}"
+    },
+    {
+      "id": "B-06",
+      "name": "One mobile number verifies one account",
+      "ok": true,
+      "detail": "[true,false]"
+    },
+    {
+      "id": "B-07",
+      "name": "Password guessing locks; recovery works",
+      "ok": true,
+      "detail": "{\"right\":\"Too many wrong passwords. Try again after 13 Nov 2026, 17:37, or reset your password.\"}"
+    },
+    {
+      "id": "B-08",
+      "name": "Onboarding asks Finance for the budget instead of setting it",
+      "ok": true,
+      "detail": "{}"
+    },
+    {
+      "id": "B-09",
+      "name": "Billing mail reaches the billing contacts",
+      "ok": true,
+      "detail": "[\"ap@deltashield.ng\",\"kunle.ajayi@deltashield.ng\"]"
+    },
+    {
+      "id": "B-10",
+      "name": "Month-end bills the closed month",
+      "ok": true,
+      "detail": "\"Tobi Adeyemi is already billed for October 2026.\""
+    },
+    {
+      "id": "B-11",
+      "name": "Staff budgets are Morpheus levels; going below spend must be confirmed",
+      "ok": true,
+      "detail": "{\"odd\":\"Choose a level Morpheus accepts: ₦100,000, ₦250,000, ₦500,000, ₦1,000,000, ₦2,000,000, ₦5,000,000, ₦10,000,000, ₦20,000,000, ₦50,000,000, ₦100,000,000.\",\"below\":\"That is below what this tenant already spends this month (₦640,000). Running services keep running, but nothing new can be deployed. Tick the box to confirm.\"}"
+    },
+    {
+      "id": "B-12",
+      "name": "Only verified businesses apply for invoicing",
+      "ok": true,
+      "detail": "\"Invoicing is for verified businesses.\""
+    },
+    {
+      "id": "B-13",
+      "name": "A tenant can have two Owners and hand over",
+      "ok": true,
+      "detail": "{\"mk\":{\"ok\":true},\"down\":{\"ok\":true}}"
+    },
+    {
+      "id": "B-15",
+      "name": "Marketing consent is per person",
+      "ok": true,
+      "detail": "{}"
+    },
+    {
+      "id": "B-16",
+      "name": "Onboarding deletion removes copies of messages and audit lines",
+      "ok": true,
+      "detail": "{}"
+    },
+    {
+      "id": "B-18",
+      "name": "Invoice numbers come from one sequence",
+      "ok": true,
+      "detail": "[\"INV-202611-100001\",\"INV-202611-100002\"]"
+    },
+    {
+      "id": "C-01",
+      "name": "Communications policy has limits; the breach clock belongs to Legal",
+      "ok": true,
+      "detail": "{\"neg\":\"quietFrom must be between 18 and 23.\",\"ndpc2\":\"The breach clock belongs to Legal. A member of the Legal group changes it.\"}"
+    },
+    {
+      "id": "C-02",
+      "name": "Only Finance changes onboarding prices",
+      "ok": true,
+      "detail": "{\"r\":\"Only Finance can change onboarding prices.\"}"
+    },
+    {
+      "id": "C-03",
+      "name": "One VAT rate everywhere",
+      "ok": true,
+      "detail": "0.075"
+    },
+    {
+      "id": "C-04",
+      "name": "An event published while a subscriber is down is queued",
+      "ok": true,
+      "detail": "{\"before\":1,\"after\":2}"
+    },
+    {
+      "id": "C-05",
+      "name": "Exports need the export right and are logged",
+      "ok": true,
+      "detail": "{\"no\":\"Your role cannot export this.\"}"
+    },
+    {
+      "id": "C-06",
+      "name": "Account managers come from the directory",
+      "ok": true,
+      "detail": "[\"Demo Admin\",\"Ngozi Adebayo\",\"Dayo Cole\"]"
+    },
+    {
+      "id": "C-08",
+      "name": "Recording a transfer needs a bank reference",
+      "ok": true,
+      "detail": "{\"no\":\"Enter the bank's transfer reference, at least 6 characters.\"}"
+    },
+    {
+      "id": "C-09",
+      "name": "Desk actions check the desk role inside the engine; the demo clock hides when the flag is off",
+      "ok": true,
+      "detail": "{\"r\":\"Your role in the desk cannot do this.\",\"visAdmin\":true,\"visGrace\":false}"
+    },
+    {
+      "id": "C-10",
+      "name": "The design is signed off by someone other than its author",
+      "ok": true,
+      "detail": "{\"own\":\"You worked on this design, so a different person must sign it off.\",\"eng\":\"Only an architect or onboarding manager can sign off the design.\"}"
+    },
+    {
+      "id": "C-12",
+      "name": "Insights exports are logged",
+      "ok": true,
+      "detail": "{\"ok\":true}"
+    },
+    {
+      "id": "D-1",
+      "name": "Staff addresses cannot sign up as customers",
+      "ok": true,
+      "detail": "\"MTN staff accounts cannot be customer accounts. Staff sign in at the staff sign-in.\""
+    },
+    {
+      "id": "MIGRATION",
+      "name": "A saved state from before the fixes loads and lands in the new model",
+      "ok": true,
+      "detail": "{\"schema\":true,\"noGranular\":true,\"groupMap\":true,\"graceDesk\":true,\"graceInsightsStarred\":true,\"dayoBillingException\":true,\"chidiL2\":true,\"ifeomaAuthor\":true,\"ngoziApprover\":true,\"oldRequestClosed\":true,\"auditMoved\":true,\"usersVerified\":true,\"messagesTagged\":true,\"noConflicts\":true,\"kemiNoAuditorPkg\":true,\"safeTwice\":true}"
+    }
+  ],
+  "errors": []
+}
