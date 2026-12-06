@@ -596,7 +596,7 @@ h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -.005em; }
 #page .page-h { padding-top: 32px; } #page .crumb + .page-h { padding-top: 0; }
 .cm-bn a, .note a { display: inline-flex; align-items: center; min-height: 24px; }
 .idcard .cap, .idcard > p { color: #AEB6C6; font-size: 14px; line-height: 1.55; margin: 0; }
-.hero2 > .stats { align-content: stretch !important; grid-auto-rows: 1fr; }
+.hero2 > .stats:has(+ .idcard) { align-content: stretch !important; grid-auto-rows: 1fr; }
 
 /* Gaps found by the signed-in hover and tap-target reports: every remaining target gets the same fill, and every in-page link gets a 24 px target. */
 .card a:not(.btn):not(.tile2), .row a:not(.btn), td a:not(.btn), .cm-bn a, .stats a, .card-h a:not(.btn) { background: linear-gradient(var(--yellow), var(--yellow)) left bottom / 0% 100% no-repeat; transition: background-size var(--scratch) var(--ease); }
@@ -624,8 +624,14 @@ h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -.005em; }
 
 
 .hero2 > .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hero2 > .stats { align-self: stretch; }
+.hero2 > .stats:has(+ .idcard) { align-self: stretch; }
 .hero2 > .idcard { align-self: start; }
 .hero2 > .stats { margin-bottom: 0; }
 .hero2 > .idcard.bal { align-self: stretch; }
 .hero2 + .stats, .hero2 + .card, .hero2 + .fbar { margin-top: 18px; }
+
+/* SLA clocks table */
+.sla-t { table-layout: fixed; } .sla-t th:first-child { width: 36%; } .sla-t td { vertical-align: top; padding-top: 14px; padding-bottom: 14px; }
+.sla-t td > a { display: block; margin-top: 6px; }
+.sla-c { display: grid; gap: 6px; padding-right: 16px; } .sla-l { font-weight: 700; font-size: 13px; } .sla-l.breach { color: var(--er, #B42318); } .sla-l.warn { color: #8A5A00; }
+
