@@ -75,3 +75,12 @@ Scored from the screenshots and reports only, starting at 6. Not the skill's req
 
 Would raise it most: staff apps in the card language (or a written decision to keep them plain), costs charts and messages, the remaining audit FAILs, and an OG image once there is a public URL. WPO note: the throttled LCP was 3.6 s on the skill's uncompressed static server and 1.7 s with gzip; the pages are about 160 KB of JS and CSS gzipped (about 700 KB raw), so host with compression on.
 
+## Later passes (2026-12-06, after the self-score above)
+
+- **Sample profiles**: a small dropdown under the sign-in forms (customer and staff) lists every demo profile. It fills the demo password (`Demo-Pass-2026`) and `MTN.A.demoRestore` repairs a stale password or lock in saved state. Demo only.
+- **Password lockout removed** on purpose for the demo. A real build must keep throttling or lockout. The second-step code lockouts remain.
+- **Gauge cards on more screens**: Costs (selected month beside the stats), verification home, billing invoices, onboarding funnel and overview, desk SLA clocks and Reports. The stretch rule is scoped with `:has(+ .idcard)` so stat tiles only stretch beside a card.
+- **Messages drawer** uses the card language: hover fill, yellow edge on unread, codes as dark mono chips.
+- **Staff table sweep**: no wrapped IDs or dates (`nowrap` on mono, small and header cells), tighter cell padding, wider list pane in two-pane views, Audiences shows two contacts plus a count, SLA clocks is a real table.
+- **OG image**: `assets/og.png` from `og.html`. Tags use relative paths: switch to absolute URLs and add a canonical link when a public URL exists.
+- **Not re-run since these changes**: axe, hover reports and the 390 px layouts of the new tables and gauges.
