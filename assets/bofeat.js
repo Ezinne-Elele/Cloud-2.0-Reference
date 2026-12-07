@@ -49,8 +49,8 @@
   function release(a) { const bad = no('verify.review', 'release a case'); if (bad) return bad; if (a.verification.assignee && a.verification.assignee !== who() && !can('access.verification')) return { ok: false, error: 'Only the person who took the case, or the risk lead, can release it.' }; a.verification.assignee = ''; M.audit(who(), 'Released the case', a); M.commit(); return { ok: true }; }
   // The first reviewer recommends. A different reviewer gives the final approval. The second reviewer cannot change what was recommended.
   function recommend(a, budget) {
-    const bad = no('verify.review', 'recommend approval'); if (bad) return bad; budget = +M.digits(budget); if (!(budget > 0)) return { ok: false, error: 'Enter a starting budget.' };
-    a.verification.proposal = { by: who(), email: me().email, budget, at: Date.now() }; M.audit(who(), `Recommended approval with a starting budget of ${naira(budget)}, waiting for a second reviewer`, a); M.commit(); return { ok: true };
+    const bad = no('verify.review', 'recommend approval'); if (bad) return bad; budget = +M.digits(budget); if (!(budget > 0)) return { ok: false, error: 'Enter a starting spend limit.' };
+    a.verification.proposal = { by: who(), email: me().email, budget, at: Date.now() }; M.audit(who(), `Recommended approval with a starting spend limit of ${naira(budget)}, waiting for a second reviewer`, a); M.commit(); return { ok: true };
   }
   function withdrawProposal(a) { const p = a.verification.proposal; if (!p) return { ok: false }; if (p.email !== me().email && !can('access.verification')) return { ok: false, error: 'Only the person who recommended it, or the risk lead, can withdraw it.' }; a.verification.proposal = null; M.audit(who(), 'Withdrew the recommendation', a); M.commit(); return { ok: true }; }
 
@@ -100,7 +100,7 @@
 
   /* ---------- platform: deliveries, dead-letter queue, integration health ---------- */
   const SUBS = ['Billing system', 'CRM', 'ServiceNow', 'Analytics'];
-  const INTEG = [['MTN Identity', 'People, memberships, sign-in with SAML and OIDC', 'key', 60], ['Staff directory', 'Microsoft Entra ID, staff sign-in and groups', 'users', 90], ['Morpheus API', 'Tenants, roles, users, budgets, identity sources', 'server', 120], ['CAC registry', 'Company lookup by RC number', 'building', 420], ['SMS and email gateways', 'SMPP and SMTP codes and notices', 'mail', 180], ['Payment gateway', 'Card tokens, ₦100 check, virtual account numbers', 'card', 240], ['Billing system', 'Invoices, wallet, payments', 'receipt', 80], ['CRM', 'Customer records and account managers', 'users', 150], ['ServiceNow', 'Incidents, CMDB items, two-way sync', 'send', 200], ['Analytics', 'Counts for the Insights app', 'gauge', 70], ['Sanctions screening', 'Sanctions and PEP lists', 'eye', 310]];
+  const INTEG = [['MTN Identity', 'People, memberships, sign-in with SAML and OIDC', 'key', 60], ['Staff directory', 'Microsoft Entra ID, staff sign-in and groups', 'users', 90], ['Morpheus API', 'Tenants, roles, users, spend limits, identity sources', 'server', 120], ['CAC registry', 'Company lookup by RC number', 'building', 420], ['SMS and email gateways', 'SMPP and SMTP codes and notices', 'mail', 180], ['Payment gateway', 'Card tokens, ₦100 check, virtual account numbers', 'card', 240], ['Billing system', 'Invoices, wallet, payments', 'receipt', 80], ['CRM', 'Customer records and account managers', 'users', 150], ['ServiceNow', 'Incidents, CMDB items, two-way sync', 'send', 200], ['Analytics', 'Counts for the Insights app', 'gauge', 70], ['Sanctions screening', 'Sanctions and PEP lists', 'eye', 310]];
   function plat() {
     const s = M.state();
     if (!s.plat) {

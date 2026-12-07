@@ -87,6 +87,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.type('#code', '000000'); await page.click('#f .btn-primary'); await sleep(200); const badc = await ev(() => document.querySelector('#e-code').textContent); step('(g) A wrong email code is refused', /not right/.test(badc), badc);
   const vc = await ev(() => MTN.state().users['walk.individual@gmail.com'].verifyCode); await page.$eval('#code', (e) => { e.value = ''; }); await page.type('#code', vc); await page.click('#f .btn-primary'); await sleep(400);
   const s2 = await ev(() => ({ session: MTN.state().session, stage: MTN.A.pending() && MTN.A.pending().stage, txt: document.body.innerText })); step('(g) The right code leads to the compulsory second step, still not signed in', s2.session === null && s2.stage === 'enroll' && /Add a second step/.test(s2.txt), s2.stage); await shot('g-second-step');
+  const chooser = await ev(() => ({ picks: document.querySelectorAll('.pick').length, form: !!document.querySelector('#code') })); step('(g) The person chooses passkey or authenticator app before any set-up', chooser.picks === 2 && !chooser.form, chooser); await page.click('.pick[data-v="app"]'); await sleep(200);
   const tc = await ev(() => MTN.totpCode(MTN.state().users['walk.individual@gmail.com'].mfaDraft, Date.now())); await page.type('#code', tc); await page.click('#f .btn-primary'); await sleep(400);
   const s3 = await ev(() => ({ session: MTN.state().session, codes: document.querySelectorAll('.codes li').length })); step('(g) Recovery codes are shown once before the portal opens', s3.session === null && s3.codes === 8, s3); await shot('g-recovery');
   await page.click('#saved'); await page.click('[data-act="finish"]'); await sleep(700); step('(g) Saving the codes opens the portal as the root user', page.url().endsWith('console.html') && (await ev(() => MTN.state().session)) === 'walk.individual@gmail.com', page.url());
@@ -99,6 +100,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await staffAs('kemi.shittu@mtncloud.ng'); await go('verification.html');
   const biz = await ev(() => { const a = Object.values(MTN.state().accounts).find((x) => x.ownerEmail === 'owner@walkbiz.ng'); const r = MTN.A.review(a, 'approve', { cls: 'business', budget: 1000000 }); return { r, st: a.verification.state }; });
   step('(g) Kemi approves the business in Verification', biz.r.ok && biz.st === 'passed', biz); await shot('g-verification');
+  await go('verification.html'); await page.click('[data-act="tab"][data-v="verify"]'); await sleep(300); await page.click('tr[data-act="pick"]'); await sleep(300);
+  const cp = await ev(() => ({ hash: location.hash.slice(0, 3), table: !!document.querySelector('tr[data-act="pick"]'), crumb: !!document.querySelector('[data-act="vback"]') }));
+  await page.evaluate(() => history.back()); await sleep(300);
+  const back = await ev(() => !!document.querySelector('tr[data-act="pick"]'));
+  step('(g) A signup opens on its own page and Back returns to the list', cp.hash === '#v=' && !cp.table && cp.crumb && back, { cp, back });
 
   /* (g2) Root and IAM sign-in through the real screens */
   await ev(() => MTN.A.signOut()); await go('index.html'); await page.select('#sampleSel', 'r|bisi.coker@ogunagro.ng'); await page.click('#f .btn-primary'); await sleep(400);

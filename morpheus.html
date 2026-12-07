@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MTN Cloud console</title>
-<meta name="description" content="Stand-in for the Morpheus cloud console: deploy instances within your monthly budget.">
+<meta name="description" content="Stand-in for the Morpheus cloud console: deploy instances within your monthly spend limit.">
 <link rel="preload" href="assets/fonts/figtree-400_800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F19'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23FFCB05' stroke-width='2.5'/%3E%3Ctext x='16' y='20' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='10' fill='%23FFCB05'%3EMTN%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/mtn.css">
@@ -63,7 +63,7 @@ function gate(a) {
 
 function budgetBar(a) {
   const t = a.tenant, used = MTN.spend(a), pct = Math.min(100, Math.round((used / t.budget) * 100));
-  return `<div class="budgetbar"><div><div class="small muted">Monthly budget</div><b>${naira(used)}</b> <span class="muted">of ${naira(t.budget)}</span></div><div class="meter ${pct >= 100 ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div>${MTN.can('budget.request', a) ? '<a class="btn btn-sm" href="console.html#/billing/budget">Request more</a>' : ''}</div>`;
+  return `<div class="budgetbar"><div><div class="small muted">Monthly spend limit</div><b>${naira(used)}</b> <span class="muted">of ${naira(t.budget)}</span></div><div class="meter ${pct >= 100 ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div>${MTN.can('budget.request', a) ? '<a class="btn btn-sm" href="console.html#/billing/limit">Request more</a>' : ''}</div>`;
 }
 function instances(a) {
   const t = a.tenant;
@@ -112,13 +112,13 @@ function deployModal() {
   const form = $('.modal');
   const calc = () => {
     const cur = MTN.me(), tt = cur.tenant, fd = new FormData(form), disk = Math.max(10, Math.min(1000, +fd.get('disk') || 100)), cost = MTN.vmCost(fd.get('size'), disk), used = MTN.spend(cur), after = used + cost, pct = Math.min(100, Math.round((after / tt.budget) * 100));
-    $('#sum').innerHTML = `<div class="row"><span class="muted">This instance</span><span class="sp"></span><b>${naira(cost)} a month</b></div><div class="meter ${after > tt.budget ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div><div class="small muted">${naira(after)} of your ${naira(tt.budget)} budget after this</div>`;
+    $('#sum').innerHTML = `<div class="row"><span class="muted">This instance</span><span class="sp"></span><b>${naira(cost)} a month</b></div><div class="meter ${after > tt.budget ? 'full' : pct >= 80 ? 'warn' : ''}"><i style="width:${pct}%"></i></div><div class="small muted">${naira(after)} of your ${naira(tt.budget)} spend limit after this</div>`;
     $('#block').innerHTML = after > tt.budget ? blockNote({ projected: after, budget: tt.budget }) : '';
   };
   form.addEventListener('input', calc); calc();
 }
-const blockNote = (r) => `<div class="note note-er">${ic('alert')}<div><b>This would go over your budget</b>It takes your monthly estimate to ${naira(r.projected)}, which is ${naira(r.projected - r.budget)} above your budget of ${naira(r.budget)}. Choose a smaller size, or <a href="console.html#/billing/budget"><b>ask for a higher budget</b></a> in the MTN Cloud portal.</div></div>`;
-function showBlock(r) { $('#block').innerHTML = blockNote(r); MTN.toast('Deployment blocked', 'It would go over your monthly budget', 'alert'); }
+const blockNote = (r) => `<div class="note note-er">${ic('alert')}<div><b>This would go over your spend limit</b>It takes your monthly estimate to ${naira(r.projected)}, which is ${naira(r.projected - r.budget)} above your spend limit of ${naira(r.budget)}. Choose a smaller size, or <a href="console.html#/billing/limit"><b>ask for a higher spend limit</b></a> in the MTN Cloud portal.</div></div>`;
+function showBlock(r) { $('#block').innerHTML = blockNote(r); MTN.toast('Deployment blocked', 'It would go over your monthly spend limit', 'alert'); }
 
 MTN.act = (name, el) => {
   if (name === 'view') { view = el.dataset.v; render(); return; }

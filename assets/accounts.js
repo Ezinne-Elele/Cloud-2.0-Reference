@@ -36,7 +36,7 @@
   const mfaCell = (m) => { const u = MTN.state().users[m.email]; return u && u.mfa.length ? `<span class="pill p-ok">On</span><div class="small muted" style="margin-top:4px">${u.mfa.length} device${u.mfa.length === 1 ? '' : 's'}</div>` : u && u.kind === 'root' ? '<span class="pill p-wa">Not set</span>' : '<span class="pill">Off</span>'; };
   function users(a) {
     if (a.type !== 'business') {
-      return `<section class="card"><div class="empty">${ic('user')}<b>${a.type === 'individual' ? 'This tenant has one user: you' : 'Choose your account type first'}</b>${a.type === 'individual' ? 'An individual tenant has no team. To add colleagues, create a separate business tenant with a different root email. It has its own budget and billing and never shares anything with this one.' : 'You can add users once you have chosen a type on Home.'}</div></section>`;
+      return `<section class="card"><div class="empty">${ic('user')}<b>${a.type === 'individual' ? 'This tenant has one user: you' : 'Choose your account type first'}</b>${a.type === 'individual' ? 'An individual tenant has no team. To add colleagues, create a separate business tenant with a different root email. It has its own spend limit and billing and never shares anything with this one.' : 'You can add users once you have chosen a type on Home.'}</div></section>`;
     }
     const m1 = manage(a), me1 = sess();
     const rows = sorted(a).map((m) => {

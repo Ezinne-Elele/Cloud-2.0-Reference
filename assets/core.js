@@ -7,8 +7,8 @@
 
   const KEY = 'mtn-portal-demo-v7';
   const FEATURES = { wallet: true }; // set to false to take the wallet out of every screen
-  // Placeholder starting budgets per customer class. MTN's business decides the real numbers.
-  // The budget levels Morpheus offers. Customers can only ask for an amount on this list. To be verified before production.
+  // Placeholder starting spend limits per customer class. MTN's business decides the real numbers.
+  // The spend limit levels Morpheus offers. Customers can only ask for an amount on this list. To be verified before production.
   const BUDGET_LIST = [1000000, 2000000, 5000000, 10000000, 20000000, 50000000, 100000000];
   // Placeholder: the business decides every number in LIMITS and BUDGETS. All of them are listed in CHANGES.md.
   const LIMITS = {
@@ -24,10 +24,10 @@
     auditKeep: 5000,          // audit entries kept live before older ones move to the archive (never deleted)
     eventsKeep: 2000,         // the same for events
   };
-  // Staff can only set budgets Morpheus accepts. The low levels are the starting budgets. Placeholder until the Morpheus team confirms.
+  // Staff can only set budgets Morpheus accepts. The low levels are the starting spend limits. Placeholder until the Morpheus team confirms.
   const LEVELS = [100000, 250000, 500000].concat(BUDGET_LIST);
   const STAFF_DOMAIN = 'mtncloud.ng'; // staff accounts never sign up as customers
-  // Placeholder: starting budgets. Individuals start lower until they have a payment history (review decision).
+  // Placeholder: starting spend limits. Individuals start lower until they have a payment history (review decision).
   const BUDGETS = { individual: 100000, business: 1000000 };
   const CLASS_LABEL = { individual: 'Individual', business: 'Business' };
   const PRICE = { vcpu: 9500, ram: 3200, diskGb: 38 }; // illustrative monthly naira rates
@@ -95,7 +95,7 @@
      Console 2 holds every role. A role that includes the cloud console is also a role in Morpheus:
      Console 2 creates it there, and roles the cloud team adds in Morpheus are read back. */
   const PERMS = [
-    ['billing.view', 'See billing and cost'], ['billing.pay', 'Pay invoices, change cards and wallet'], ['budget.request', 'Ask for a higher budget'],
+    ['billing.view', 'See billing and cost'], ['billing.pay', 'Pay invoices, change cards and wallet'], ['budget.request', 'Ask for a higher spend limit'],
     ['people.manage', 'Add and remove people, create roles'], ['security.manage', 'Change security settings and company sign-in'],
     ['support.view', 'See support requests'], ['support.manage', 'Raise and manage support requests'], ['support.access', 'Approve engineer access to the tenant'],
   ];
@@ -121,7 +121,7 @@
   const defaultRoles = () => [
     { id: 'owner', name: 'Owner', desc: 'Every right. Belongs to whoever created the tenant and cannot be removed.', perms: PERMS.map((x) => x[0]), system: true, morpheus: mrole('Tenant administrator', 'full') },
     { id: 'admin', name: 'Administrator', desc: 'Runs the tenant day to day, except security settings.', perms: ['billing.view', 'billing.pay', 'budget.request', 'people.manage', 'support.view', 'support.manage', 'support.access'], system: true, morpheus: mrole('Cloud administrator', 'admin') },
-    { id: 'finance', name: 'Finance', desc: 'Billing, payments and budget. No cloud console.', perms: ['billing.view', 'billing.pay', 'budget.request', 'support.view', 'support.manage'], system: true, morpheus: null },
+    { id: 'finance', name: 'Finance', desc: 'Billing, payments, budget and spend limit. No cloud console.', perms: ['billing.view', 'billing.pay', 'budget.request', 'support.view', 'support.manage'], system: true, morpheus: null },
     { id: 'operator', name: 'Cloud operator', desc: 'Works in the cloud console and can see billing and cost.', perms: ['billing.view', 'support.view', 'support.manage'], system: true, morpheus: mrole('Operator', 'operate') },
     { id: 'viewer', name: 'Viewer', desc: 'Looks but does not change anything.', perms: ['billing.view', 'support.view'], system: true, morpheus: mrole('Read only', 'read') },
   ];
@@ -172,9 +172,9 @@
     genHistory(ind, { months: 6, base: 78000, growth: 0.05, topups: [{ i: 5, amount: 60000, channel: 'Card' }, { i: 2, amount: 50000, channel: 'Bank transfer' }] });
     ind.billing.alertPhone = '+2348035550142'; ind.billing.alerts.forEach((r) => { if (r.pct === 100) r.sms = true; });
     ind.budgetRequests.push({ id: uid('br'), at: T - 120 * D, from: BUDGETS.individual, to: 5000000, reason: 'I want to try a larger test environment.', status: 'declined', decidedAt: T - 119 * D, by: 'Ngozi Adebayo (Finance)', note: 'Your usage does not need this yet. Ask for 1,000,000 first and we will look again.' });
-    S.outbox.push({ id: uid('m'), at: T - 189 * D, ch: 'email', to: ind.ownerEmail, subject: 'You now have access to the MTN Cloud console', body: 'Your account is ready. You can open the cloud console and deploy services within your monthly budget of ' + naira(BUDGETS.individual) + '.', cta: { label: 'Open cloud console', href: 'morpheus.html' }, read: true });
+    S.outbox.push({ id: uid('m'), at: T - 189 * D, ch: 'email', to: ind.ownerEmail, subject: 'You now have access to the MTN Cloud console', body: 'Your account is ready. You can open the cloud console and deploy services within your monthly spend limit of ' + naira(BUDGETS.individual) + '.', cta: { label: 'Open cloud console', href: 'morpheus.html' }, read: true });
     ev('account.activated', ind, { class: 'individual' }, T - 189 * D);
-    S.outbox.push({ id: uid('m'), at: T - 199 * D, ch: 'email', to: o.ownerEmail, subject: 'You now have access to the MTN Cloud console', body: 'Your account is ready. You can open the cloud console and deploy services within your monthly budget of ' + naira(BUDGETS.business) + '.', cta: { label: 'Open cloud console', href: 'morpheus.html' }, read: true });
+    S.outbox.push({ id: uid('m'), at: T - 199 * D, ch: 'email', to: o.ownerEmail, subject: 'You now have access to the MTN Cloud console', body: 'Your account is ready. You can open the cloud console and deploy services within your monthly spend limit of ' + naira(BUDGETS.business) + '.', cta: { label: 'Open cloud console', href: 'morpheus.html' }, read: true });
     ev('account.activated', o, { class: 'business' }, T - 199 * D); ev('account.activated', d, { class: 'business' }, T - 209 * D);
     ev('verification.in_review', S.accounts[Object.keys(S.accounts)[0]], {}, T - D);
     // The consultant has a personal tenant of their own and works in two company tenants. Three tenants, three separate sign-ins.
@@ -244,10 +244,14 @@
     b.wallet = { open: true, balance: bal };
     b.invoices.sort((x, y) => y.issued - x.issued); b.payments.sort((x, y) => y.at - x.at); b.walletTx.sort((x, y) => y.at - x.at);
   }
+  // Two different things. The spend limit (tenant.budget) is set by MTN and is the only block on deployments.
+  // The budget (billing.budget) is the customer's own: it only sends alerts. Without one, alerts follow the spend limit.
+  const alertBase = (a) => a.billing.budget || a.tenant.budget;
   // Budget alerts: tell the customer once when their estimate reaches each point, and again after it drops back below and returns.
   function fireAlert(a, r, used, test) {
-    const b = a.tenant.budget, subject = test ? 'Test: budget alert' : `You have used ${r.pct}% of your monthly budget`;
-    const body = `${test ? 'This is a test alert. ' : ''}Your estimate for this month is ${naira(used)}, which is ${Math.round((used / b) * 100)}% of your ${naira(b)} budget. ${used >= b ? 'New deployments are blocked until you raise your budget.' : 'Deployments that would go over the budget are blocked.'}`;
+    const own = !!a.billing.budget, b = alertBase(a), what = own ? 'budget' : 'spend limit';
+    const subject = test ? 'Test: budget alert' : `You have used ${r.pct}% of your monthly ${what}`;
+    const body = `${test ? 'This is a test alert. ' : ''}Your estimate for this month is ${naira(used)}, which is ${Math.round((used / b) * 100)}% of your ${naira(b)} ${what}. ${own ? `Your budget does not block anything. Deployments stop only at your ${naira(a.tenant.budget)} spend limit.` : used >= b ? 'New deployments are blocked until your spend limit is raised.' : 'Deployments that would go over the spend limit are blocked.'}`;
     // Budget alerts go to the Owner and every billing contact, and the text to the alert number.
     if (r.email) send(a, { cat: 'billing', subject, body, cta: { label: 'Review your budget', href: 'console.html#/billing/budget' } });
     if (r.sms && a.billing.alertPhone) send(a, { ch: 'sms', cat: 'billing', to: a.billing.alertPhone, subject, body: `MTN Cloud: ${subject}. Estimate ${naira(used)} of ${naira(b)}.` });
@@ -255,8 +259,13 @@
   }
   function checkAlerts(a) {
     if (!a.tenant || !a.tenant.budget) return 0;
-    const used = spend(a), pct = (used / a.tenant.budget) * 100, cur = ymOf(Date.now()); let n = 0;
+    const used = spend(a), pct = (used / alertBase(a)) * 100, cur = ymOf(Date.now()); let n = 0;
     a.billing.alerts.forEach((r) => { if (pct >= r.pct) { if (r.fired !== cur && (r.email || r.sms)) { fireAlert(a, r, used); n++; } r.fired = cur; } else r.fired = ''; });
+    // With a budget of their own, the customer is still told once a month before the spend limit blocks them.
+    if (a.billing.budget && used >= a.tenant.budget * 0.9 && a.billing.limitWarned !== cur) {
+      a.billing.limitWarned = cur; n++;
+      send(a, { cat: 'billing', subject: 'You are close to your spend limit', body: `Your estimate for this month is ${naira(used)} of your ${naira(a.tenant.budget)} spend limit. Deployments that would go over it are blocked.`, cta: { label: 'See your spend limit', href: 'console.html#/billing/limit' } });
+    }
     return n;
   }
   function addPay(a, p) { a.billing.payments.unshift(Object.assign({ id: 'PAY-' + (50000000 + Math.floor(Math.random() * 49999999)), at: Date.now(), status: 'Succeeded' }, p)); }
@@ -276,7 +285,7 @@
         if (m.cat) return;
         const invite = /invited you/i.test(m.subject || ''), a = invite ? null : byAddr(m.to);
         m.acct = a ? a.id : null;
-        m.cat = /code|confirm your email|password reset/i.test(m.subject || '') ? 'code' : /invoice|budget|payment|credit|wallet|reminder|invoicing|alert/i.test((m.subject || '') + ' ' + (m.body || '')) ? 'billing' : 'account';
+        m.cat = /code|confirm your email|password reset/i.test(m.subject || '') ? 'code' : /invoice|budget|spend limit|payment|credit|wallet|reminder|invoicing|alert/i.test((m.subject || '') + ' ' + (m.body || '')) ? 'billing' : 'account';
       });
       x.schema = 2;
     }
@@ -322,6 +331,18 @@
   };
   const locked = (a) => !!a && !!a.security.requireCompany && !isOwner(a) && S.method !== 'sso';
   const tname = (a) => a.business.company || a.name || a.ownerEmail;
+  // Invoicing rules, shared by the billing step and the later application. Approval itself waits for verification.
+  function checkInvoicing(a, d) {
+    if (a.type !== 'business' || a.verification.state === 'declined') return { ok: false, error: 'Invoicing is for businesses we can verify.' };
+    if (['applied', 'approved'].includes(a.billing.invoicing.state)) return { ok: false, error: 'Your application is already with our finance team.' };
+    if (!String(d.spend || '').trim()) return { ok: false, field: 'ispend', error: 'Choose your expected monthly spend.' };
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.contact || '')) return { ok: false, field: 'icontact', error: 'Enter your accounts payable email.' };
+    return null;
+  }
+  function openInvoicing(a, d) {
+    a.billing.invoicing = { state: 'applied', spend: d.spend, contact: d.contact, reason: d.reason || '', at: Date.now(), decidedAt: 0, terms: 30, note: '' };
+    ev('invoicing.applied', a, { spend: d.spend }); audit(a.name, 'Applied for invoicing', a);
+  }
   const nameOf = (email, m) => (m && m.name) || (S.users[email] && S.users[email].name) || label(email);
   const who = () => { const u = S.session && S.users[S.session]; return u ? { email: u.pid, pid: u.pid, label: label(u.pid), contact: u.email, username: u.username, name: u.name || '' } : null; };
   const roleById = (a, id) => a.roles.find((r) => r.id === id) || null;
@@ -330,7 +351,7 @@
   const owners = (a) => a.members.filter((m) => m.status === 'active' && m.roleId === 'owner');
   // One mobile number verifies at most LIMITS.phoneAccounts accounts.
   const phoneTaken = (n, self) => Object.values(S.accounts).filter((x) => x !== self && x.phone && x.phone.verified && x.phone.number === n).length >= LIMITS.phoneAccounts;
-  // Two people are needed when the budget is large or the risk score is high. The same rule applies to every later budget change.
+  // Two people are needed when the budget is large or the risk score is high. The same rule applies to every later spend limit change.
   const needsSecond = (a, budget) => Number(budget) >= LIMITS.fourEyesBudget || (!!window.Staff && window.Staff.riskOf && window.Staff.riskOf(a).score >= 30);
   // Cloud console access is not a permission of its own: a role has it when it is linked to a Morpheus role.
   const can = (perm, a = me(), email = S.session) => {
@@ -813,11 +834,21 @@
       audit(nameOf(S.session), 'Changed security settings', a); commit(); return { ok: true };
     },
     // The account type and the verified details are locked once verified. A change goes through re-verification by staff.
-    setType(a, name, type) {
+    // For a business, biz = { company, role } is asked on the same screen. a.name stays the person; tname() shows the company.
+    setType(a, name, type, biz) {
       if (!isOwner(a)) return deny('set up this account');
       if (a.verification.state === 'passed' || a.tenant) return { ok: false, error: 'Your account type is set once you are verified. Contact support if it needs to change.' };
       name = String(name).trim(); if (name.length < 2) return { ok: false, field: 'name', error: 'Enter your full name.' };
       if (!['individual', 'business'].includes(type)) return { ok: false, error: 'Choose how you will use MTN Cloud.' };
+      if (type === 'business' && biz) {
+        const company = String(biz.company || '').trim(), role = String(biz.role || '').trim();
+        if (company.length < 2) return { ok: false, field: 'company', error: 'Enter the registered company name.' };
+        if (!role) return { ok: false, field: 'role', error: 'Enter your role.' };
+        // A new company name makes the earlier registry check and documents stale.
+        if (a.business.submittedAt && company.toLowerCase() !== a.business.company.toLowerCase()) a.verification = { state: 'not_started', note: '', at: 0, by: '' };
+        a.business.company = company; a.business.role = role;
+      }
+      if (type === 'individual') { a.business.company = ''; a.business.role = ''; }
       if (a.type && a.type !== type) { a.verification = { state: 'not_started', note: '', at: 0, by: '' }; a.cls = null; a.startBudget = 0; a.phone.verified = false; }
       a.name = name; a.type = type; if (a.status === 'signed_up') a.status = 'setting_up';
       if (S.users[a.ownerEmail]) S.users[a.ownerEmail].name = name;
@@ -865,13 +896,13 @@
       if (!staffCan('verify.review')) return deny('decide business signups');
       const by = staffName(), meEmail = window.Staff.me().email, v = a.verification;
       if (decision === 'approve') {
-        if (!(o.budget > 0)) return { ok: false, error: 'Enter a starting budget.' };
-        if (needsSecond(a, o.budget)) { if (!v.proposal) return { ok: false, needsProposal: true, error: 'This case needs two reviewers. Recommend it first.' }; if (v.proposal.email === meEmail) return { ok: false, error: 'You made the recommendation, so a different reviewer must approve.' }; if (+o.budget !== +v.proposal.budget) return { ok: false, error: 'The second reviewer approves the recommended budget as it is.' }; }
+        if (!(o.budget > 0)) return { ok: false, error: 'Enter a starting spend limit.' };
+        if (needsSecond(a, o.budget)) { if (!v.proposal) return { ok: false, needsProposal: true, error: 'This case needs two reviewers. Recommend it first.' }; if (v.proposal.email === meEmail) return { ok: false, error: 'You made the recommendation, so a different reviewer must approve.' }; if (+o.budget !== +v.proposal.budget) return { ok: false, error: 'The second reviewer approves the recommended spend limit as it is.' }; }
       }
       if (decision === 'approve') {
         a.cls = o.cls; a.startBudget = o.budget; a.verification = { state: 'passed', note: '', at: Date.now(), by };
         send(a, { subject: 'Your business is verified', body: `Hi ${first(a.name)}, ${a.business.company} is verified.${a.billing.card ? '' : ' Add your billing details to open the cloud console.'}` });
-        ev('verification.passed', a, { method: 'business_review', class: o.cls, budget: o.budget }); audit(by, `Approved ${a.business.company} as ${CLASS_LABEL[o.cls]}, starting budget ${naira(o.budget)}`, a); activateIfReady(a);
+        ev('verification.passed', a, { method: 'business_review', class: o.cls, budget: o.budget }); audit(by, `Approved ${a.business.company} as ${CLASS_LABEL[o.cls]}, starting spend limit ${naira(o.budget)}`, a); activateIfReady(a);
       } else if (decision === 'info') {
         a.verification = { state: 'needs_info', note: o.note, at: Date.now(), by };
         send(a, { subject: 'We need a little more information', body: `Hi ${first(a.name)}, to finish verifying ${a.business.company} we need this from you:\n\n${o.note}` });
@@ -887,13 +918,17 @@
       if (!can('billing.pay', a)) return deny('change billing details');
       const d = details; const bad = (!d.name.trim() && { field: 'bname', error: 'Enter the name for invoices.' }) || (!d.address.trim() && { field: 'baddress', error: 'Enter the billing address.' });
       if (bad) return Object.assign({ ok: false }, bad);
+      const inv = d.invoicing; // optional: a business asks to pay by invoice while adding its card
+      if (inv) { const r = checkInvoicing(a, inv); if (r) return r; }
       let c = a.billing.card;
       if (card) { const r = checkCard(card.num, card.exp, card.cvc); if (!r.ok) return r; c = r.card; }
       if (!c) return { ok: false, field: 'card', error: 'Add a card to continue.' };
       a.billing.details = { name: d.name.trim(), address: d.address.trim(), tin: d.tin || '', contact: d.contact || '' }; a.billing.card = c;
       if (card) addPay(a, { kind: 'card_check', method: `${c.brand} ${c.last4}`, amount: 100, status: 'Reversed', note: 'Card check, reversed' });
       if (!a.billing.wallet.open) { a.billing.wallet.open = true; ev('wallet.opened', a, {}); }
-      ev('billing.card_added', a, { brand: c.brand, last4: c.last4 }); audit(a.name, `Added ${c.brand} card ending ${c.last4}`, a); activateIfReady(a); commit(); return { ok: true };
+      ev('billing.card_added', a, { brand: c.brand, last4: c.last4 }); audit(a.name, `Added ${c.brand} card ending ${c.last4}`, a);
+      if (inv) openInvoicing(a, inv);
+      activateIfReady(a); commit(); return { ok: true };
     },
     topUp(a, amount, channel = 'Card') {
       if (!can('billing.pay', a)) return deny('add funds');
@@ -904,84 +939,82 @@
     },
     applyInvoicing(a, d) {
       if (!can('billing.pay', a)) return deny('apply for invoicing');
-      if (a.type !== 'business' || a.verification.state !== 'passed') return { ok: false, error: 'Invoicing is for verified businesses.' };
-      if (a.billing.invoicing.state === 'applied') return { ok: false, error: 'Your application is already with our finance team.' };
-      if (!String(d.spend).trim()) return { ok: false, field: 'ispend', error: 'Choose your expected monthly spend.' };
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.contact)) return { ok: false, field: 'icontact', error: 'Enter your accounts payable email.' };
-      a.billing.invoicing = { state: 'applied', spend: d.spend, contact: d.contact, reason: d.reason || '', at: Date.now(), decidedAt: 0, terms: 30, note: '' };
-      ev('invoicing.applied', a, { spend: d.spend }); audit(a.name, 'Applied for invoicing', a); commit(); return { ok: true };
+      const bad = checkInvoicing(a, d); if (bad) return bad;
+      openInvoicing(a, d); commit(); return { ok: true };
     },
     decideInvoicing(a, ok, o = {}) {
       if (!staffCan('finance.decide')) return deny('decide invoicing');
-      const i = a.billing.invoicing; if (i.state !== 'applied') return { ok: false, error: 'There is no open application.' }; i.state = ok ? 'approved' : 'declined'; i.decidedAt = Date.now(); i.terms = o.terms || 30; i.note = o.note || '';
+      const i = a.billing.invoicing; if (i.state !== 'applied') return { ok: false, error: 'There is no open application.' };
+      if (ok && a.verification.state !== 'passed') return { ok: false, error: 'Verify the business before approving invoicing.' };
+      i.state = ok ? 'approved' : 'declined'; i.decidedAt = Date.now(); i.terms = o.terms || 30; i.note = o.note || '';
       send(a, ok ? { cat: 'billing', subject: 'Invoicing approved', body: `Hi ${first(a.name)}, you will be invoiced from your next billing period, with payment due ${i.terms} days after each invoice. Your card stays on file as a backup.` } : { cat: 'billing', subject: 'About your invoicing application', body: `Hi ${first(a.name)}, we could not approve invoicing right now.\n\n${i.note}\n\nYou stay on card and wallet, and you can apply again later.` });
       ev(ok ? 'invoicing.approved' : 'invoicing.declined', a, {}); audit(staffName(), `${ok ? 'Approved' : 'Declined'} invoicing for ${a.business.company}`, a, Date.now(), { action: ok ? 'invoicing.approved' : 'invoicing.declined', before: 'applied', after: i.state, reason: i.note }); commit(); return { ok: true };
     },
     requestBudget(a, to, reason) {
       to = Math.round(+to); const t = a.tenant;
-      if (!can('budget.request', a)) return { ok: false, error: 'Your role cannot ask for a higher budget.' };
+      if (!can('budget.request', a)) return { ok: false, error: 'Your role cannot ask for a higher spend limit.' };
       if (!t) return { ok: false, error: 'Your cloud console is not open yet.' };
       if (a.budgetRequests.some((r) => ['pending', 'first_approved'].includes(r.status))) return { ok: false, error: 'You already have a request waiting for review.' };
-      if (!BUDGET_LIST.includes(to)) return { ok: false, field: 'bamount', error: 'Choose one of the budget levels.' };
-      if (!(to > t.budget)) return { ok: false, field: 'bamount', error: `Choose a level above your current budget of ${naira(t.budget)}.` };
+      if (!BUDGET_LIST.includes(to)) return { ok: false, field: 'bamount', error: 'Choose one of the spend limit levels.' };
+      if (!(to > t.budget)) return { ok: false, field: 'bamount', error: `Choose a level above your current spend limit of ${naira(t.budget)}.` };
       if (!String(reason).trim()) return { ok: false, field: 'breason', error: 'Tell us why you need more, so we can approve it faster.' };
       a.budgetRequests.unshift({ id: uid('br'), at: Date.now(), from: t.budget, to, reason: String(reason).trim(), status: 'pending', decidedAt: 0, by: '', note: '' });
-      send(a, { cat: 'billing', subject: 'We received your budget request', body: `Hi ${first(a.name)}, we received your request to raise your monthly budget from ${naira(t.budget)} to ${naira(to)}. We will email you when it is decided.` });
-      ev('budget.requested', a, { from: t.budget, to }); audit(a.name, `Requested a budget of ${naira(to)}`, a); commit(); return { ok: true };
+      send(a, { cat: 'billing', subject: 'We received your spend limit request', body: `Hi ${first(a.name)}, we received your request to raise your monthly spend limit from ${naira(t.budget)} to ${naira(to)}. We will email you when it is decided.` });
+      ev('budget.requested', a, { from: t.budget, to }); audit(a.name, `Requested a spend limit of ${naira(to)}`, a); commit(); return { ok: true };
     },
     // Finance decides a request. It can approve the amount asked for or less, never more. A budget at or above
     // LIMITS.fourEyesBudget needs a second, different person before it reaches Morpheus.
     decideBudget(a, id, ok, o = {}) {
-      if (!staffCan('finance.decide')) return deny('decide budget requests');
+      if (!staffCan('finance.decide')) return deny('decide spend limit requests');
       const r = a.budgetRequests.find((x) => x.id === id); if (!r || !['pending', 'first_approved'].includes(r.status)) return { ok: false, error: 'This request was already decided.' };
       const meE = window.Staff.me().email, by = staffName();
       if (!ok) {
         r.status = 'declined'; r.decidedAt = Date.now(); r.by = by; r.note = o.note || '';
-        send(a, { cat: 'billing', subject: 'About your budget request', body: `Hi ${first(a.name)}, we could not raise your budget to ${naira(r.to)} right now.\n\n${r.note}\n\nYour budget stays at ${naira(a.tenant.budget)}.` });
-        audit(by, `Declined budget request for ${a.business.company || a.name}`, a, Date.now(), { action: 'budget.request_declined', target: r.id, reason: r.note }); commit(); return { ok: true };
+        send(a, { cat: 'billing', subject: 'About your spend limit request', body: `Hi ${first(a.name)}, we could not raise your spend limit to ${naira(r.to)} right now.\n\n${r.note}\n\nYour spend limit stays at ${naira(a.tenant.budget)}.` });
+        audit(by, `Declined spend limit request for ${a.business.company || a.name}`, a, Date.now(), { action: 'budget.request_declined', target: r.id, reason: r.note }); commit(); return { ok: true };
       }
       if (r.status === 'first_approved') {
         if (r.firstEmail === meE) return { ok: false, error: 'You gave the first approval, so a different person must give the second.' };
-        r.status = 'approved'; r.decidedAt = Date.now(); r.by = `${r.firstBy} and ${by}`; _setBudget(a, r.to, 'Approved request (two approvers)', true); audit(by, `Gave the second approval for a budget of ${naira(r.to)}`, a, Date.now(), { action: 'budget.request_approved', target: r.id, before: r.from, after: r.to }); commit(); return { ok: true };
+        r.status = 'approved'; r.decidedAt = Date.now(); r.by = `${r.firstBy} and ${by}`; _setBudget(a, r.to, 'Approved request (two approvers)', true); audit(by, `Gave the second approval for a spend limit of ${naira(r.to)}`, a, Date.now(), { action: 'budget.request_approved', target: r.id, before: r.from, after: r.to }); commit(); return { ok: true };
       }
       const amt = Math.round(+o.amount || r.to);
-      if (!LEVELS.includes(amt)) return { ok: false, error: 'Choose one of the budget levels Morpheus accepts.' };
+      if (!LEVELS.includes(amt)) return { ok: false, error: 'Choose one of the spend limit levels Morpheus accepts.' };
       if (amt > r.to) return { ok: false, error: `You can approve up to the ${naira(r.to)} asked for. To give more, the customer asks again.` };
-      if (amt <= a.tenant.budget) return { ok: false, error: 'Choose a level above the current budget, or decline.' };
+      if (amt <= a.tenant.budget) return { ok: false, error: 'Choose a level above the current spend limit, or decline.' };
       r.to = amt;
-      if (needsSecond(a, amt)) { r.status = 'first_approved'; r.firstBy = by; r.firstEmail = meE; r.firstAt = Date.now(); audit(by, `Gave the first approval for a budget of ${naira(amt)}. A second person must approve`, a, Date.now(), { action: 'budget.request_first_approval', target: r.id, after: amt }); commit(); return { ok: true, second: true }; }
+      if (needsSecond(a, amt)) { r.status = 'first_approved'; r.firstBy = by; r.firstEmail = meE; r.firstAt = Date.now(); audit(by, `Gave the first approval for a spend limit of ${naira(amt)}. A second person must approve`, a, Date.now(), { action: 'budget.request_first_approval', target: r.id, after: amt }); commit(); return { ok: true, second: true }; }
       r.status = 'approved'; r.decidedAt = Date.now(); r.by = by; _setBudget(a, amt, 'Approved request', true);
-      audit(by, `Approved budget request for ${a.business.company || a.name}`, a, Date.now(), { action: 'budget.request_approved', target: r.id, before: r.from, after: amt }); commit(); return { ok: true };
+      audit(by, `Approved spend limit request for ${a.business.company || a.name}`, a, Date.now(), { action: 'budget.request_approved', target: r.id, before: r.from, after: amt }); commit(); return { ok: true };
     },
     // Onboarding asks for the budget its sizing needs. Finance decides it in Billing, like any other request.
     requestBudgetForOnboarding(a, to, ref) {
-      if (!staffCan('onboarding.deliver')) return deny('ask for a budget for this engagement');
+      if (!staffCan('onboarding.deliver')) return deny('ask for a spend limit for this engagement');
       if (!a.tenant) return { ok: false, error: 'The cloud console is not open yet.' };
       if (to === a.tenant.budget) return { ok: true, same: true };
       if (a.budgetRequests.some((r) => ['pending', 'first_approved'].includes(r.status))) return { ok: true, waiting: true };
-      a.budgetRequests.unshift({ id: uid('br'), at: Date.now(), from: a.tenant.budget, to, reason: `Guided onboarding ${ref}: the budget the agreed sizing needs.`, status: 'pending', decidedAt: 0, by: '', note: '', source: 'onboarding', ref });
-      ev('budget.requested', a, { from: a.tenant.budget, to, source: 'onboarding', ref }); audit(staffName(), `Asked Finance for a budget of ${naira(to)} for onboarding ${ref}`, a, Date.now(), { action: 'budget.requested', target: ref, before: a.tenant.budget, after: to }); commit(); return { ok: true, requested: true };
+      a.budgetRequests.unshift({ id: uid('br'), at: Date.now(), from: a.tenant.budget, to, reason: `Guided onboarding ${ref}: the spend limit the agreed sizing needs.`, status: 'pending', decidedAt: 0, by: '', note: '', source: 'onboarding', ref });
+      ev('budget.requested', a, { from: a.tenant.budget, to, source: 'onboarding', ref }); audit(staffName(), `Asked Finance for a spend limit of ${naira(to)} for onboarding ${ref}`, a, Date.now(), { action: 'budget.requested', target: ref, before: a.tenant.budget, after: to }); commit(); return { ok: true, requested: true };
     },
-    // A budget change made by hand by staff. Only levels Morpheus accepts. Going below current spend must be confirmed.
+    // A spend limit change made by hand by staff. Only levels Morpheus accepts. Going below current spend must be confirmed.
     // A budget at or above LIMITS.fourEyesBudget waits for a second, different person.
     setBudget(a, amount, why, opts = {}) {
       if (!staffCan('tenants.budget')) return deny('change a budget');
-      amount = Math.round(+amount); if (!a.tenant || !(amount > 0)) return { ok: false, error: 'Enter a budget above zero.' };
+      amount = Math.round(+amount); if (!a.tenant || !(amount > 0)) return { ok: false, error: 'Enter a spend limit above zero.' };
       if (!LEVELS.includes(amount)) return { ok: false, error: `Choose a level Morpheus accepts: ${LEVELS.map(naira).join(', ')}.` };
       if (amount < spend(a) && !opts.confirmBelow) return { ok: false, below: true, error: `That is below what this tenant already spends this month (${naira(spend(a))}). Running services keep running, but nothing new can be deployed. Tick the box to confirm.` };
       if (needsSecond(a, amount) && amount > a.tenant.budget) {
-        a.budgetChanges = a.budgetChanges || []; if (a.budgetChanges.some((x) => x.status === 'pending')) return { ok: false, error: 'A budget change is already waiting for a second person.' };
+        a.budgetChanges = a.budgetChanges || []; if (a.budgetChanges.some((x) => x.status === 'pending')) return { ok: false, error: 'A spend limit change is already waiting for a second person.' };
         a.budgetChanges.unshift({ id: uid('bc'), at: Date.now(), from: a.tenant.budget, to: amount, why: why || 'Changed by hand', by: staffName(), byEmail: window.Staff.me().email, status: 'pending' });
-        audit(staffName(), `Asked for a budget change to ${naira(amount)}. A second person must approve`, a, Date.now(), { action: 'budget.change_requested', before: a.tenant.budget, after: amount, reason: why }); commit(); return { ok: true, second: true };
+        audit(staffName(), `Asked for a spend limit change to ${naira(amount)}. A second person must approve`, a, Date.now(), { action: 'budget.change_requested', before: a.tenant.budget, after: amount, reason: why }); commit(); return { ok: true, second: true };
       }
-      _setBudget(a, amount, why || 'Changed budget by hand'); return { ok: true };
+      _setBudget(a, amount, why || 'Changed spend limit by hand'); return { ok: true };
     },
     approveBudgetChange(a, id, ok) {
-      if (!(staffCan('tenants.budget') || staffCan('finance.decide'))) return deny('approve a budget change');
+      if (!(staffCan('tenants.budget') || staffCan('finance.decide'))) return deny('approve a spend limit change');
       const c = (a.budgetChanges || []).find((x) => x.id === id && x.status === 'pending'); if (!c) return { ok: false, error: 'Nothing is waiting.' };
       if (c.byEmail === window.Staff.me().email) return { ok: false, error: 'You asked for this change, so a different person must approve it.' };
       c.status = ok ? 'approved' : 'declined'; c.decidedBy = staffName(); c.decidedAt = Date.now();
-      if (ok) _setBudget(a, c.to, `${c.why} (approved by ${c.decidedBy})`); else { audit(staffName(), `Declined the budget change to ${naira(c.to)}`, a, Date.now(), { action: 'budget.change_declined', before: c.from, after: c.to }); commit(); }
+      if (ok) _setBudget(a, c.to, `${c.why} (approved by ${c.decidedBy})`); else { audit(staffName(), `Declined the spend limit change to ${naira(c.to)}`, a, Date.now(), { action: 'budget.change_declined', before: c.from, after: c.to }); commit(); }
       return { ok: true };
     },
     deploy(a, v) {
@@ -1038,13 +1071,24 @@
       const seen = new Set(); if (rules.length > 6) return { ok: false, error: 'You can have up to 6 alerts.' };
       for (const r of rules) { if (!Number.isInteger(r.pct) || r.pct < 1 || r.pct > 100) return { ok: false, error: 'Use a whole number from 1 to 100.' }; if (seen.has(r.pct)) return { ok: false, error: `You already have an alert at ${r.pct}%.` }; seen.add(r.pct); }
       let p = a.billing.alertPhone; if (phone !== undefined) { if (!String(phone).trim()) p = ''; else { p = normPhone(phone); if (!p) return { ok: false, field: 'aphone', error: 'Enter a Nigerian mobile number, for example 0803 123 4567.' }; } }
-      const used = a.tenant ? (spend(a) / a.tenant.budget) * 100 : 0, cur = ymOf(Date.now());
+      const used = a.tenant ? (spend(a) / alertBase(a)) * 100 : 0, cur = ymOf(Date.now());
       a.billing.alerts = rules.slice().sort((x, y) => x.pct - y.pct).map((r) => ({ id: r.id || uid('al'), pct: r.pct, email: !!r.email, sms: !!r.sms && !!p, fired: r.fired !== undefined ? r.fired : (used >= r.pct ? cur : '') }));
       a.billing.alertPhone = p; audit(a.name, 'Changed budget alerts', a); commit(); return { ok: true };
     },
+    // The customer's own monthly budget. 0 removes it. It never blocks.
+    setOwnBudget(a, amount) {
+      if (!can('billing.pay', a)) return deny('change the budget');
+      if (!a.tenant) return { ok: false, error: 'Your cloud console is not open yet.' };
+      amount = Math.round(+amount || 0);
+      if (amount !== 0 && !(amount >= 1000)) return { ok: false, field: 'own', error: 'Enter at least ₦1,000, or remove the budget.' };
+      a.billing.budget = amount;
+      const pct = (spend(a) / alertBase(a)) * 100, cur = ymOf(Date.now());
+      a.billing.alerts.forEach((r) => { r.fired = pct >= r.pct ? cur : ''; }); // points already passed are shown on screen, not sent again
+      audit(a.name, amount ? `Set a monthly budget of ${naira(amount)}` : 'Removed the monthly budget', a); commit(); return { ok: true };
+    },
     testAlert(a) {
       if (!can('billing.pay', a)) return deny('send a test alert');
-      if (!a.tenant) return { ok: false, error: 'Your budget is not set yet.' };
+      if (!a.tenant) return { ok: false, error: 'Your cloud console is not open yet.' };
       const rules = a.billing.alerts, p = a.billing.alertPhone; if (!rules.length || (!rules.some((r) => r.email) && !(p && rules.some((r) => r.sms)))) return { ok: false, error: 'Turn on at least one alert first.' };
       fireAlert(a, { pct: rules[rules.length - 1].pct, email: rules.some((r) => r.email), sms: !!p && rules.some((r) => r.sms) }, spend(a), true); commit(); return { ok: true };
     },
@@ -1056,10 +1100,10 @@
     resetAll() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } seed(); commit(); },
   };
 
-  // The one place a live budget changes. Every caller has already checked who may do it.
+  // The one place a live spend limit changes. Every caller has already checked who may do it.
   function _setBudget(a, amount, why, quiet) {
     const from = a.tenant.budget; a.tenant.budget = amount;
-    send(a, { cat: 'billing', subject: 'Your monthly budget changed', body: `Hi ${first(a.name)}, your monthly budget is now ${naira(amount)} (it was ${naira(from)}). You can deploy up to this amount each month.` });
+    send(a, { cat: 'billing', subject: 'Your monthly spend limit changed', body: `Hi ${first(a.name)}, your monthly spend limit is now ${naira(amount)} (it was ${naira(from)}). You can deploy up to this amount each month.` });
     ev('budget.changed', a, { from, to: amount, why }); audit(staffName() || 'System', `${why}: ${naira(from)} to ${naira(amount)}`, a, Date.now(), { action: 'budget.changed', before: from, after: amount, reason: why }); checkAlerts(a);
     if (!quiet) commit();
   }
@@ -1076,7 +1120,7 @@
       if (a.status === 'activating' && Date.now() >= a.activateAt) {
         a.status = 'active';
         a.tenant = a.tenant || { id: 'tnt-' + (a.business.company || a.name || 'customer').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 18) + '-' + (10 + Math.floor(Math.random() * 89)), name: a.business.company || a.name, budget: a.startBudget || BUDGETS[a.cls] || BUDGETS.individual, baseSpend: 0, vms: [], createdAt: Date.now() };
-        send(a, { subject: 'You now have access to the MTN Cloud console', body: `Hi ${first(a.name)}, your account is ready. You can open the cloud console and deploy your services now.\n\nYour monthly budget is ${naira(a.tenant.budget)}. If you need more later, you can ask for it in the portal.`, cta: { label: 'Open cloud console', href: 'morpheus.html' } });
+        send(a, { subject: 'You now have access to the MTN Cloud console', body: `Hi ${first(a.name)}, your account is ready. You can open the cloud console and deploy your services now.\n\nYour monthly spend limit is ${naira(a.tenant.budget)}. If you need more later, you can ask for it in the portal.`, cta: { label: 'Open cloud console', href: 'morpheus.html' } });
         ev('tenant.created', a, { tenant: a.tenant.id, budget: a.tenant.budget }); ev('account.activated', a, { class: a.cls }); audit('System', `Opened the cloud console for ${a.business.company || a.name}`, a);
         changed = true;
       }
@@ -1157,7 +1201,7 @@
 
   const fmtTid = (t) => String(t || '').replace(/(\d{4})(?=\d)/g, '$1 ');
   const idCard = (a, o = {}) => `<div class="idcard"><div class="hd"><span>Tenant ID</span><span class="brand-mark">MTN</span></div><div class="digits" role="img" aria-label="Tenant ID ${fmtTid(a.tid)}">${[0, 1, 2].map((i) => `<span class="grp" aria-hidden="true">${String(a.tid).slice(i * 4, i * 4 + 4).split('').map((c) => `<span class="d on">${c}</span>`).join('')}</span>`).join('')}</div>${o.foot ? `<div class="foot">${o.foot}</div>` : ''}</div>`;
-  const balCard = (t, used, foot) => { const pct = Math.min(100, Math.round((used / t.budget) * 100)), left = Math.max(0, t.budget - used); return `<div class="idcard bal"><div class="hd"><span>Left to deploy this month</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="${naira(left)} left to deploy">${naira(left)}</div><div class="foilbar" aria-hidden="true"><i class="used" style="width:${pct}%"></i><i class="left"></i></div><div class="foot"><span>${naira(used)} used</span><b>of ${naira(t.budget)}</b></div>${pct >= 100 ? '<div class="foot"><b>Over budget. New deployments are blocked.</b></div>' : pct >= 80 ? '<div class="foot"><b>' + pct + '% used</b></div>' : ''}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`; };
+  const balCard = (t, used, foot) => { const pct = Math.min(100, Math.round((used / t.budget) * 100)), left = Math.max(0, t.budget - used); return `<div class="idcard bal"><div class="hd"><span>Left to deploy this month</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="${naira(left)} left to deploy">${naira(left)}</div><div class="foilbar" aria-hidden="true"><i class="used" style="width:${pct}%"></i><i class="left"></i></div><div class="foot"><span>${naira(used)} used</span><b>of ${naira(t.budget)}</b></div>${pct >= 100 ? '<div class="foot"><b>Spend limit reached. New deployments are blocked.</b></div>' : pct >= 80 ? '<div class="foot"><b>' + pct + '% used</b></div>' : ''}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`; };
   const stripCard = (ref, now, names, line) => `<div class="idcard strip"><div class="hd"><span>${line}</span><span class="brand-mark">MTN</span></div><div class="amt" style="font-size:clamp(26px,2.6vw,34px)">${ref}</div><div class="segs" role="img" aria-label="Step ${now} of ${names.length}: ${names[now - 1]}">${names.map((n, i) => `<i class="${i + 1 < now ? 'done' : i + 1 === now ? 'now' : 'ahead'}"></i>`).join('')}</div><div class="foot"><span>Step ${now} of ${names.length}</span><b>${names[now - 1]}</b></div></div>`;
   const gaugeCard = (o) => `<div class="idcard bal"><div class="hd"><span>${o.title}</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="${o.title}: ${o.amt}">${o.amt}</div><div class="foilbar" aria-hidden="true"><i class="used" style="width:${Math.max(0, Math.min(100, o.pct))}%"></i><i class="left"></i></div><div class="foot"><span>${o.l}</span><b>${o.r}</b></div>${o.rows ? `<div class="rows">${o.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>` : ''}</div>`;
   Object.assign(MTN, { gaugeCard, balCard, stripCard, idCard, fmtTid, LIMITS, LEVELS, VAT, STAFF_DOMAIN, demoOn, demoVisible, setDemo, staffCan, sendTo, owners, needsSecond, audit, ev, send, locked, PERMS, MLV, MLV_ORDER, MFEATURES, MLOCKED, MGROUPS, MPRESET, mpreset, hasConsole, mLabel, maxLevel, mphPending, tenantsOf, memberOf, label, contactOf, tenantByRef, iamPid, isIam, DEMO_PW, totpCode, pwProblem, can, canGrant, isOwner, roleOf, roleById, tname, nameOf, who, visible, BUDGET_LIST, mine: (a, m) => m.to === a.ownerEmail || (!!a.phone.number && m.to === a.phone.number) || (!!a.billing.alertPhone && m.to === a.billing.alertPhone), SERVICES, VAT, ymOf, addMonths, monthLabel, currentLines, walletAccount, state, me, acct, spend, vmCost, A, cacCheck, normPhone, toast, modal, openMessages, closeDrawer, unreadCount, demoMenu, commit, save, load,

@@ -248,9 +248,27 @@ T('B-11', 'Staff budgets are Morpheus levels; going below spend must be confirme
   const odd = w.MTN.A.setBudget(a, 3333333, 'x'), below = w.MTN.A.setBudget(a, 100000, 'x'), ok = w.MTN.A.setBudget(a, 100000, 'x', { confirmBelow: true });
   return pass(!odd.ok && !below.ok && below.below && ok.ok, { odd: odd.error, below: below.error });
 });
-T('B-12', 'Only verified businesses apply for invoicing', () => {
+T('B-12', 'Individuals cannot apply for invoicing', () => {
   const w = CW(), A = w.MTN.A; const t = cust(w, 'tobi.adeyemi@gmail.com'); const r = A.applyInvoicing(t, { spend: 'Over ₦20m', contact: 'x@y.ng' });
   return pass(!r.ok, r.error);
+});
+T('B-12b', 'A business gives its company on screen one, may apply for invoicing with its card, and is not approved before verification', () => {
+  const w = W(), A = w.MTN.A; fullSignup(w, 'cfo@newco.ng'); const a = w.MTN.me();
+  const missing = A.setType(a, 'Ada Obi', 'business', { company: '', role: 'CFO' });
+  A.setType(a, 'Ada Obi', 'business', { company: 'Newco Ltd', role: 'CFO' });
+  const card = { num: '4084084084084081', exp: '09/30', cvc: '123' }, details = { name: 'Newco Ltd', address: '1 Test Street, Lagos' };
+  const badInv = A.saveBilling(a, Object.assign({ invoicing: { spend: '', contact: 'ap@newco.ng' } }, details), card);
+  const halfSaved = !!a.billing.card;
+  const ok = A.saveBilling(a, Object.assign({ invoicing: { spend: 'Over ₦20m', contact: 'ap@newco.ng' } }, details), card);
+  as(w, 'demo.admin@mtncloud.ng'); const early = A.decideInvoicing(a, true);
+  return pass(!missing.ok && !badInv.ok && !halfSaved && ok.ok && w.MTN.tname(a) === 'Newco Ltd' && a.name === 'Ada Obi' && a.billing.invoicing.state === 'applied' && !early.ok, early.error);
+});
+T('B-14', "A customer's own budget alerts but never blocks; the spend limit still does", () => {
+  const w = W(), A = w.MTN.A; const a = cust(w, 'bisi.coker@ogunagro.ng'); const limit = a.tenant.budget, used = w.MTN.spend(a);
+  const set = A.setOwnBudget(a, 1000), small = A.deploy(a, { name: 'over-own', size: w.MTN.SIZES[0].k, disk: 10 });
+  const blocked = a.tenant.budget === limit && a.billing.budget === 1000;
+  const low = A.setOwnBudget(a, 5), removed = A.setOwnBudget(a, 0);
+  return pass(set.ok && used > 1000 && small.ok && blocked && !low.ok && removed.ok && a.billing.budget === 0, { small, limit, used });
 });
 T('B-13', 'A tenant has one root user, who cannot be removed or demoted', () => {
   const w = CW(), A = w.MTN.A; const d = cust(w, 'kunle.ajayi@deltashield.ng'); const root = d.ownerEmail;

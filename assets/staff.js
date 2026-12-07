@@ -22,10 +22,10 @@
   const PERMS = [
     ['verify.review', 'Review and decide business verifications'],
     ['verify.view', 'See signup reviews, read only'],
-    ['finance.decide', 'Decide invoicing and budget requests, run month-end billing, issue credits'],
+    ['finance.decide', 'Decide invoicing and spend limit requests, run month-end billing, issue credits'],
     ['finance.view', 'See invoices, requests and billing runs, read only'],
-    ['tenants.view', 'See tenants and their budgets'],
-    ['tenants.budget', 'Change a tenant budget by hand, write notes, set the account manager'],
+    ['tenants.view', 'See tenants and their spend limits'],
+    ['tenants.budget', 'Change a tenant spend limit by hand, write notes, set the account manager'],
     ['tenants.suspend', 'Suspend or reactivate a customer account'],
     ['tenants.export', 'Export the customer list'],
     ['platform.view', 'See platform operations: the event stream and integration health'],
@@ -59,9 +59,9 @@
   const CENTRAL_PERMS = ['audit.read'];
 
   const APPS = [
-    { id: 'customers', name: 'Customers', href: 'customers.html', icon: 'building', group: 'Customers', desc: 'Every customer tenant: budget, billing, people, tickets and setup steps' },
+    { id: 'customers', name: 'Customers', href: 'customers.html', icon: 'building', group: 'Customers', desc: 'Every customer tenant: spend limit, billing, people, tickets and setup steps' },
     { id: 'verification', name: 'Verification', href: 'verification.html', icon: 'shield', group: 'Customers', desc: 'Review and decide business signups, and the risk rules behind the score' },
-    { id: 'billing', name: 'Billing', href: 'billing.html', icon: 'receipt', group: 'Money', desc: 'Invoicing applications, budget requests, invoices, credits and month-end billing' },
+    { id: 'billing', name: 'Billing', href: 'billing.html', icon: 'receipt', group: 'Money', desc: 'Invoicing applications, spend limit requests, invoices, credits and month-end billing' },
     { id: 'desk', name: 'Support desk', href: 'desk.html', icon: 'life', group: 'Support', desc: 'Tickets, queues, SLA clocks, incidents, rules and policy' },
     { id: 'insights', name: 'Insights', href: 'insights.html', icon: 'gauge', group: 'Insights', desc: 'Marketing and product analytics. Read only, no customer details' },
     { id: 'comms', name: 'Communications', href: 'comms.html', icon: 'bell', group: 'Customers', desc: 'Notices to customers: maintenance, incidents, security, billing and breach. Checks, approval, sending and follow-through' },
@@ -74,8 +74,8 @@
   const APP_ROLES = {
     desk: [['l1', 'Support L1', 'Triage and route tickets', ['support.l1']], ['l2', 'Support L2', 'Work tickets in a resolver group', ['support.work']], ['l3', 'Support L3', 'Work escalations in a resolver group', ['support.work']], ['lead', 'Team lead', 'Reassign, team board, ratings', ['support.lead', 'support.l1', 'support.work']], ['duty', 'Duty manager', 'Breaches, escalations and major incidents', ['support.duty', 'support.lead', 'support.l1', 'support.work']], ['admin', 'Support admin', 'Edit routing rules, SLA targets and calendars, and give people desk roles', ['support.admin', 'access.desk']]],
     verification: [['viewer', 'Viewer', 'See signup reviews, read only', ['verify.view']], ['reviewer', 'Reviewer', 'Decide business signups', ['verify.review']], ['lead', 'Risk lead', 'Reviewer, and gives people roles in Verification', ['verify.review', 'access.verification']]],
-    billing: [['viewer', 'Viewer', 'See invoices and requests, read only', ['finance.view']], ['finance', 'Finance approver', 'Decide invoicing and budget requests, run month-end billing, issue credits', ['finance.decide']], ['lead', 'Finance lead', 'Finance approver, and gives people roles in Billing', ['finance.decide', 'access.billing']]],
-    customers: [['viewer', 'Viewer', 'See tenants and their budgets', ['tenants.view']], ['budget', 'Budget editor', 'Viewer, change a tenant budget, write notes', ['tenants.view', 'tenants.budget']], ['account', 'Account control', 'Budget editor, and suspend or reactivate a tenant', ['tenants.view', 'tenants.budget', 'tenants.suspend']], ['lead', 'Customers lead', 'Account control, export the list, and gives people roles in Customers', ['tenants.view', 'tenants.budget', 'tenants.suspend', 'tenants.export', 'access.customers']]],
+    billing: [['viewer', 'Viewer', 'See invoices and requests, read only', ['finance.view']], ['finance', 'Finance approver', 'Decide invoicing and spend limit requests, run month-end billing, issue credits', ['finance.decide']], ['lead', 'Finance lead', 'Finance approver, and gives people roles in Billing', ['finance.decide', 'access.billing']]],
+    customers: [['viewer', 'Viewer', 'See tenants and their spend limits', ['tenants.view']], ['budget', 'Spend limit editor', 'Viewer, change the spend limit of a tenant, write notes', ['tenants.view', 'tenants.budget']], ['account', 'Account control', 'Spend limit editor, and suspend or reactivate a tenant', ['tenants.view', 'tenants.budget', 'tenants.suspend']], ['lead', 'Customers lead', 'Account control, export the list, and gives people roles in Customers', ['tenants.view', 'tenants.budget', 'tenants.suspend', 'tenants.export', 'access.customers']]],
     onboarding: [['viewer', 'Viewer', 'See engagements, read only', ['onboarding.view']], ['architect', 'Cloud architect', 'Write the design, validate and run sessions', ['onboarding.deliver', 'onboarding.design']], ['engineer', 'Delivery engineer', 'Mobilise, build, milestones and the handover pack', ['onboarding.deliver']], ['manager', 'Onboarding manager', 'Qualify, issue order forms, release handovers', ['onboarding.manage', 'onboarding.deliver', 'onboarding.design']], ['lead', 'Onboarding lead', 'Manager, and gives people roles in Onboarding', ['onboarding.manage', 'onboarding.deliver', 'onboarding.design', 'access.onboarding']]],
     comms: [['viewer', 'Viewer', 'See notices, read only', ['comms.view']], ['author', 'Author', 'Write, check, submit and follow up notices', ['comms.author']], ['approver', 'Approver', 'Approve notices for the groups they belong to', ['comms.approve']], ['manager', 'Communications manager', 'Author and approver, policy, templates and approver groups, and gives people roles in Communications', ['comms.author', 'comms.approve', 'comms.admin', 'access.comms']]],
     platform: [['viewer', 'Viewer', 'See the event stream and integration health', ['platform.view']], ['operator', 'Operator', 'Viewer, and pause integrations and replay failed deliveries', ['platform.view', 'platform.manage']], ['lead', 'Platform lead', 'Operator, and gives people roles in Platform operations', ['platform.view', 'platform.manage', 'access.platform']]],
@@ -583,7 +583,7 @@
     riskOf(a) {
       const sig = [], c = a.business && a.business.cac;
       if (a.type === 'business' && c) { if (c.result === 'not_found') sig.push(['Company not found in the CAC registry', 50]); else if (c.result === 'name_mismatch') sig.push([`Company name does not match the CAC record (${c.registered})`, 35]); }
-      if (a.type === 'individual') sig.push(['Individual account, phone verified, starter budget', 10]);
+      if (a.type === 'individual') sig.push(['Individual account, phone verified, starter spend limit', 10]);
       if (a.billing && a.billing.invoicing && ['applied', 'approved'].includes(a.billing.invoicing.state)) sig.push(['Invoice billing needs a credit check', 30]);
       const score = Math.min(100, sig.reduce((n, x) => n + x[1], 0)); return { score, signals: sig, decision: score < 30 ? 'low' : 'review' };
     } };

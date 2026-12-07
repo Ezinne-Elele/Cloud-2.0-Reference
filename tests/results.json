@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-06T15:10:46.066Z",
-  "passed": 64,
-  "total": 64,
+  "at": "2026-12-07T13:32:14.865Z",
+  "passed": 66,
+  "total": 66,
   "results": [
     {
       "id": "A-01",
@@ -115,7 +115,7 @@
       "id": "A-17",
       "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
       "ok": true,
-      "detail": "{\"now\":\"Too many wrong codes. Try again after 6 Dec 2026, 16:25.\",\"mfa\":true}"
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 14:47.\",\"mfa\":true}"
     },
     {
       "id": "A-18",
@@ -139,13 +139,13 @@
       "id": "A-21",
       "name": "Large budgets need two people; finance cannot approve more than asked",
       "ok": true,
-      "detail": "{\"big\":{\"ok\":true,\"second\":true},\"self\":\"You asked for this change, so a different person must approve it.\",\"more\":\"Choose one of the budget levels Morpheus accepts.\"}"
+      "detail": "{\"big\":{\"ok\":true,\"second\":true},\"self\":\"You asked for this change, so a different person must approve it.\",\"more\":\"Choose one of the spend limit levels Morpheus accepts.\"}"
     },
     {
       "id": "A-22",
       "name": "Packages are not re-created on reload; a saved change persists",
       "ok": true,
-      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftb0v\"]"
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftkzr\"]"
     },
     {
       "id": "B-01",
@@ -215,9 +215,21 @@
     },
     {
       "id": "B-12",
-      "name": "Only verified businesses apply for invoicing",
+      "name": "Individuals cannot apply for invoicing",
       "ok": true,
-      "detail": "\"Invoicing is for verified businesses.\""
+      "detail": "\"Invoicing is for businesses we can verify.\""
+    },
+    {
+      "id": "B-12b",
+      "name": "A business gives its company on screen one, may apply for invoicing with its card, and is not approved before verification",
+      "ok": true,
+      "detail": "\"Verify the business before approving invoicing.\""
+    },
+    {
+      "id": "B-14",
+      "name": "A customer's own budget alerts but never blocks; the spend limit still does",
+      "ok": true,
+      "detail": "{\"small\":{\"ok\":true,\"alerts\":0},\"limit\":1000000,\"used\":640000}"
     },
     {
       "id": "B-13",

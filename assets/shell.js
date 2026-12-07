@@ -23,6 +23,23 @@
     top.insertBefore(b, top.firstChild);
     if (!side.dataset.menu) { side.dataset.menu = '1'; side.addEventListener('click', (e) => { if (e.target.closest('a, button')) shut(false); }); document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) shut(true); }); window.matchMedia('(min-width: 861px)').addEventListener('change', (m) => { if (m.matches) shut(false); }); }
   }
+  /* ---- collapsible side menu (wider screens): the menu shrinks to a rail of icons, remembered across apps ---- */
+  const MIN = 'mtn-nav-min';
+  const isMin = () => { try { return localStorage.getItem(MIN) === '1'; } catch (e) { return false; } };
+  function rail() {
+    const side = $('.side'); if (!side) return;
+    let b = $('.side-toggle', side);
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'side-toggle';
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span>Collapse menu</span>';
+      b.addEventListener('click', () => { try { localStorage.setItem(MIN, isMin() ? '0' : '1'); } catch (e) { /* storage blocked */ } rail(); });
+      side.insertBefore(b, side.firstChild);
+    }
+    const on = isMin(); document.body.classList.toggle('nav-min', on);
+    b.setAttribute('aria-expanded', String(!on)); b.title = on ? 'Expand menu' : 'Collapse menu'; $('span', b).textContent = b.title;
+    $$('#nav a').forEach((a) => { if (on) a.title = label(a); else if (!a.querySelector('.lbl')) a.removeAttribute('title'); });
+    if (on) $$('#nav details.ns:not([open])').forEach((d) => { d.open = true; }); // a folded group would hide its icons
+  }
   /* ---- small semantics fixes applied to whatever a page renders: heading order, empty table headers, unlabeled landmarks ---- */
   function tidy() {
     const pg = $('#page'); if (pg && $('h1', pg) && !$('h2', pg)) $$('h3', pg).forEach((h) => { if (!h.hasAttribute('aria-level')) h.setAttribute('aria-level', '2'); });
@@ -64,6 +81,6 @@
     const c = document.createElement('nav'); c.className = 'crumb'; c.setAttribute('aria-label', 'Breadcrumb'); c.innerHTML = parts.map(([t, href], i) => (i ? '<span class="sep">/</span>' : '') + (href && i < parts.length - 1 ? `<a href="${href}">${esc(t)}</a>` : `<span${i === parts.length - 1 ? ' aria-current="page"' : ''}>${esc(t)}</span>`)).join('');
     h.parentNode.insertBefore(c, h); busy = false;
   }
-  function boot() { mountSearch(); mountMenu(); crumbs(); tidy(); const t = $('#top'), p = $('#page'); const mo = new MutationObserver(() => { mountSearch(); mountMenu(); crumbs(); tidy(); }); if (t) mo.observe(t, { childList: true }); if (p) mo.observe(p, { childList: true }); }
+  function boot() { mountSearch(); mountMenu(); rail(); crumbs(); tidy(); const t = $('#top'), p = $('#page'); const mo = new MutationObserver(() => { mountSearch(); mountMenu(); rail(); crumbs(); tidy(); }); if (t) mo.observe(t, { childList: true }); if (p) mo.observe(p, { childList: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

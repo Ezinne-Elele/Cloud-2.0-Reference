@@ -43,6 +43,12 @@
 .compare > div { padding: var(--s3) 0; border-top: 1px solid #2A3346; }
 .compare b { display: block; margin-bottom: 4px; }
 .compare span { color: #AEB6C6; font-size: 14px; display: block; max-width: 46ch; }
+.picks { display: grid; gap: var(--s3); margin-bottom: var(--s3); }
+.pick { display: flex; align-items: center; gap: var(--s3); width: 100%; text-align: left; padding: var(--s3); border: 1px solid var(--line); border-radius: 12px; background: #fff linear-gradient(var(--yellow-soft), var(--yellow-soft)) no-repeat left / 0 100%; transition: background-size .25s ease, border-color .25s ease; }
+.pick:hover, .pick:focus-visible { background-size: 100% 100%; border-color: var(--ink); }
+.pick > span { flex: 1; display: grid; gap: 4px; } .pick > span span { font-size: 13px; color: var(--tx-2); }
+.howto { margin: 0 0 var(--s3); padding-left: 20px; font-size: 14px; color: var(--tx-2); } .howto li { margin-bottom: 8px; } .howto .secret { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .pick { transition: none; } }
 .tabs2 { display: flex; gap: var(--s1); border-bottom: 1px solid var(--line); margin-bottom: var(--s3); }
 .tabs2 button { border: 0; background: none; padding: 10px var(--s2); font-weight: 600; color: var(--tx-3); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs2 button[aria-selected="true"] { color: var(--tx); border-bottom-color: var(--ink); }
@@ -73,7 +79,8 @@ const { $, esc, ic, A } = MTN;
 let mode = 'root';        // which kind of sign-in: root or iam
 let view = 'signin';      // signin | signup | confirm | enroll | recovery | mfa | change
 let mfaTab = 'app';       // second step tab: app | passkey | recovery
-let enrolKind = 'app';    // set-up tab: app | passkey
+let enrolKind = null;     // second step set-up: null (choosing) | app | passkey
+let pkPrompt = null;      // passkey name while the (simulated) device prompt is open
 let codes = null;         // recovery codes, shown once
 const hashTid = (location.hash.match(/(?:t|iam)=([\w-]+)/) || [])[1] || '';
 if (hashTid) mode = 'iam';
@@ -154,20 +161,31 @@ function renderConfirm() {
 }
 
 function renderEnroll() {
-  const p = pending(), u = MTN.state().users[p.pid], app = enrolKind === 'app', d = app ? A.mfaDraft() : null;
+  const p = pending(), u = MTN.state().users[p.pid];
   const why = u.kind === 'root' ? 'A root user always signs in with a second step.' : 'Your tenant asks every user for a second step.';
-  return `${H1('Add a second step')}<p class="lede">${why} Use an authenticator app or a passkey.</p>
-    <div class="tabs2" role="tablist"><button role="tab" data-act="enrol-tab" data-v="app" aria-selected="${app}">Authenticator app</button><button role="tab" data-act="enrol-tab" data-v="passkey" aria-selected="${!app}">Passkey</button></div>
-    ${app ? `<form id="f" class="form" novalidate>
-      <p class="muted small">Add this key to an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password, then type the six-digit code it shows.</p>
-      <div class="secret" aria-label="Setup key">${esc(d.secret.replace(/(.{4})/g, '$1 ').trim())}</div>
-      <div class="field"><label class="label" for="code">Code from the app</label><input class="inp tid" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><div class="err" id="e-code"></div></div>
-      <button class="btn btn-primary btn-lg btn-block">Turn on</button></form>
-      ${d.demoCode ? `<div class="demo-box"><span class="pill p-wa no-dot">Demo</span> The app would show <code>${esc(d.demoCode)}</code> now.</div>` : ''}`
-    : `<form id="f" class="form" novalidate><p class="muted small">A passkey lives on your phone, laptop or security key and is approved with your fingerprint, face or screen lock.</p>
-      <div class="note note-in small">${ic('info')}<span>Simulated for the demo. A real one asks your device to confirm.</span></div>
-      <div class="field"><label class="label" for="pkname">Name this passkey</label><input class="inp" id="pkname" name="name" value="Passkey on this device"><div class="err" id="e-code"></div></div>
-      <button class="btn btn-primary btn-lg btn-block">Create passkey</button></form>`}`;
+  const pick = (v, icon, title, text) => `<button type="button" class="pick" data-act="enrol-pick" data-v="${v}">${ic(icon)}<span><b>${title}</b><span>${text}</span></span>${ic('arrow')}</button>`;
+  if (!enrolKind) return `${H1('Choose your second step')}<p class="lede">${why} Pick one now. You can add the other later in Identity Center.</p>
+    <div class="picks">${pick('passkey', 'fingerprint', 'Passkey', 'Approve with your fingerprint, face or screen lock. Nothing to type.')}${pick('app', 'phone', 'Authenticator app', 'Type a six-digit code from an app on your phone.')}</div>
+    <div class="alt"><button class="linkish" data-act="cancel">Back to sign-in</button></div>`;
+  const back = '<div class="alt"><button class="linkish" data-act="enrol-pick" data-v="">Choose a different method</button></div>';
+  if (enrolKind === 'app') {
+    const d = A.mfaDraft();
+    return `${H1('Set up an authenticator app')}
+      <ol class="howto"><li>Install an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 1Password.</li>
+        <li>In the app, add an account and enter this setup key.<div class="secret" aria-label="Setup key">${esc(d.secret.replace(/(.{4})/g, '$1 ').trim())}</div></li>
+        <li>Type the six-digit code the app now shows.</li></ol>
+      <form id="f" class="form" novalidate><div class="field"><label class="label" for="code">Code from the app</label><input class="inp tid" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><div class="err" id="e-code"></div></div>
+        <button class="btn btn-primary btn-lg btn-block">Turn on</button></form>${back}
+      ${d.demoCode ? `<div class="demo-box"><span class="pill p-wa no-dot">Demo</span> The app would show <code>${esc(d.demoCode)}</code> now.</div>` : ''}`;
+  }
+  if (pkPrompt !== null) return `${H1('Confirm on your device')}<p class="lede">Your device is asking you to approve the passkey <b>${esc(pkPrompt)}</b>.</p>
+    <div class="note note-in small">${ic('info')}<span>Simulated for the demo. A real one opens your phone, laptop or security key prompt.</span></div>
+    <form id="f" class="form" novalidate style="margin-top:var(--s3)"><div class="err" id="e-code"></div><div class="err" id="e-name"></div><button class="btn btn-primary btn-lg btn-block">${ic('fingerprint')}Approve</button></form>
+    <div class="alt"><button class="linkish" data-act="pk-cancel">Cancel</button></div>`;
+  return `${H1('Set up a passkey')}
+    <ol class="howto"><li>Give the passkey a name, so you know which device it is on.</li><li>Select Create passkey.</li><li>Approve with your fingerprint, face or screen lock.</li></ol>
+    <form id="f" class="form" novalidate><div class="field"><label class="label" for="pkname">Name this passkey</label><input class="inp" id="pkname" name="name" value="Passkey on this device"><div class="err" id="e-name"></div></div>
+      <button class="btn btn-primary btn-lg btn-block">Create passkey</button></form>${back}`;
 }
 
 function renderRecovery() {
@@ -215,18 +233,19 @@ function render() {
 MTN.render = render;
 
 const fail = (r, fallback) => { const el = $('#e-' + (r.field || fallback)) || $('#e-' + fallback); if (el) el.textContent = r.error; };
-const go = (r) => { if (r.ok && r.next === 'done') { location.href = 'console.html'; return; } if (r.ok) render(); };
+const go = (r) => { enrolKind = null; pkPrompt = null; if (r.ok && r.next === 'done') { location.href = 'console.html'; return; } if (r.ok) render(); };
 
 MTN.act = (name, el) => {
   const v = el.dataset.v;
   if (name === 'mode') { mode = v; history.replaceState(null, '', 'index.html'); render(); }
   else if (name === 'view') { view = v; render(); }
-  else if (name === 'cancel') { A.cancelPending(); view = 'signin'; mode = 'root'; codes = null; codesShown = false; render(); }
+  else if (name === 'cancel') { A.cancelPending(); enrolKind = null; pkPrompt = null; view = 'signin'; mode = 'root'; codes = null; codesShown = false; render(); }
   else if (name === 'forgot') forgotModal();
   else if (name === 'sso') ssoModal();
   else if (name === 'lost') lostModal();
   else if (name === 'resend') { const p = pending(); A.sendConfirm(p.pid); render(); MTN.toast('We sent a new code', 'Check your email', 'mail'); }
-  else if (name === 'enrol-tab') { enrolKind = v; render(); }
+  else if (name === 'enrol-pick') { enrolKind = v || null; render(); const f = $('#card').querySelector('#code, #pkname, .pick'); if (f) f.focus(); }
+  else if (name === 'pk-cancel') { pkPrompt = null; render(); $('#pkname').focus(); }
   else if (name === 'mfa-tab') { mfaTab = v; render(); }
   else if (name === 'use-passkey') { const r = A.verifyMfa({ passkey: true }); if (r.ok) location.href = 'console.html'; else fail(r, 'code'); }
   else if (name === 'reveal-codes') { codesShown = true; const ul = $('#codes'); ul.classList.add('reveal'); el.remove(); setTimeout(() => { ul.classList.remove('reveal'); ul.classList.add('shown'); }, 900); }
@@ -244,7 +263,10 @@ document.addEventListener('submit', (e) => {
   else if (view === 'signup') { const r = A.signUp(fd.get('email'), fd.get('pw')); if (!r.ok) { if (r.exists) { view = 'signin'; mode = 'root'; render(); $('#email').value = fd.get('email'); $('#e-email').textContent = r.error; return; } return fail(r, 'email'); } go(r); }
   else if (view === 'confirm') { const r = A.confirmCode(fd.get('code')); if (!r.ok) return fail(r, 'code'); go(r); }
   else if (view === 'enroll') {
-    const app = enrolKind === 'app', r = A.mfaAdd(app ? 'totp' : 'passkey', fd.get('code'), app ? '' : fd.get('name')); if (!r.ok) return fail(r, 'code');
+    const app = enrolKind === 'app';
+    if (!app && pkPrompt === null) { pkPrompt = String(fd.get('name') || '').trim() || 'Passkey'; render(); $('#f .btn-primary').focus(); return; }
+    const r = A.mfaAdd(app ? 'totp' : 'passkey', fd.get('code'), app ? '' : pkPrompt); if (!r.ok) return fail(r, 'code');
+    enrolKind = null; pkPrompt = null;
     if (r.recovery) { codes = r.recovery; codesShown = false; render(); } else { const f = A.finishEnrol(); if (f.ok) location.href = 'console.html'; }
   }
   else if (view === 'mfa') { const r = mfaTab === 'recovery' ? A.verifyMfa({ recovery: fd.get('rc') }) : A.verifyMfa({ code: fd.get('code') }); if (!r.ok) { if (r.locked) { view = 'signin'; render(); } return fail(r, 'code'); } location.href = 'console.html'; }

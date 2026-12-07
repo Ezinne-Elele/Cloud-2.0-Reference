@@ -32,7 +32,7 @@
   const MANAGERS = ['Chiamaka Eze'], ARCHITECTS = ['Kelechi Nwosu'], ENGINEERS = ['Halima Sani'];
   const VALIDATION = [['capacity', 'Capacity', 'Compute and storage headroom confirmed in the Lagos and Abuja data centres'], ['security', 'Security', 'Network segmentation, encryption and identity model reviewed'], ['compliance', 'Compliance', 'NDPA 2023 and sector requirements mapped to controls']];
   const DESIGN = [['fitgap', 'Fit-gap analysis'], ['sizing', 'Sizing and capacity model'], ['waves', 'Migration wave plan'], ['arch', 'Target architecture drafted']];
-  const MOBILISE = [['network', 'Network', 'Private network, subnets, firewall policy and VPN'], ['identity', 'Identity', 'Company sign-in connected, roles and second step enforced'], ['quotas', 'Budget and quotas', 'The tenant budget is set from the sizing model'], ['guardrails', 'Guardrails', 'Tagging, budget alerts and security baselines']];
+  const MOBILISE = [['network', 'Network', 'Private network, subnets, firewall policy and VPN'], ['identity', 'Identity', 'Company sign-in connected, roles and second step enforced'], ['quotas', 'Spend limit and quotas', 'The tenant spend limit is set from the sizing model'], ['guardrails', 'Guardrails', 'Tagging, budget alerts and security baselines']];
   const HANDOVER_DOCS = [['asbuilt', 'As-built architecture and diagrams', 'PDF', 2.4], ['network', 'Network, IP plan and security configuration', 'XLSX', 0.6], ['access', 'Access and role matrix, with credential handover', 'XLSX', 0.3], ['runbooks', 'Runbooks and operating procedures', 'PDF', 1.8], ['uat', 'Test and UAT evidence, cutover log', 'PDF', 3.1], ['migration', 'Migration report and open items', 'PDF', 1.1], ['cost', 'Cost baseline and optimisation advice', 'PDF', 0.7], ['backup', 'Backup, recovery and support contacts', 'PDF', 0.4]];
   const MANAGED_DOCS = [['transition', 'Service transition plan', 'PDF', 0.9], ['cmdb', 'ServiceNow CMDB registration record', 'PDF', 0.2], ['monitoring', 'Monitoring and alerting onboarding', 'PDF', 0.5], ['sla', 'SLAs, RACI and escalation matrix', 'PDF', 0.6], ['handbook', 'Service handbook and runbooks', 'PDF', 2.2], ['review', 'Monthly service and optimisation review schedule', 'PDF', 0.2]];
   const QA = [['asbuilt', 'Documents reviewed against the as-built environment'], ['creds', 'Credentials rotated and handed over through the vault'], ['access', 'Access matrix validated with the customer'], ['cost', 'Cost baseline reconciled with billing']];
@@ -187,13 +187,13 @@
     },
     mob(a, k, v, by) {
       const e = eng(a); if (si(e.status) < si('approved')) return fail('Not approved yet.');
-      // The engineer does not set the budget. Mobilising asks Finance for the budget the sizing needs; quotas count as
-      // ready once Finance has approved it in Billing (or the budget already matches).
+      // The engineer does not set the budget. Mobilising asks Finance for the spend limit the sizing needs; quotas count as
+      // ready once Finance has approved it in Billing (or the spend limit already matches).
       if (k === 'quotas' && v) {
         const o = e.proposal.options.find((x) => x.k === e.proposal.chosen), bud = budgetFor(o.monthly);
         if (a.tenant.budget !== bud) {
           const r = SEED.on ? { ok: true } : M.A.requestBudgetForOnboarding(a, bud, e.id); if (!r.ok) return r;
-          e.mobilise.budget = bud; log(e, `Asked Finance for a monthly budget of ${naira(bud)} from the sizing model`, by);
+          e.mobilise.budget = bud; log(e, `Asked Finance for a monthly spend limit of ${naira(bud)} from the sizing model`, by);
           if (!SEED.on) { note(a, `Prepared quotas: waiting for Finance to approve ${naira(bud)}`, by); done(a); return { ok: true, waiting: true }; }
         }
         e.mobilise.budget = bud;
@@ -334,7 +334,7 @@
         if (!e.sessions.some((x) => x.type === 'kickoff')) A.propose(a, { type: 'kickoff', at: Date.now() + 3600000 }, by.m);
         e.sessions.forEach((x) => { if (!['held', 'cancelled'].includes(x.status)) A.hold(a, x.id, x.type === 'kickoff' ? 'Scope and ways of working agreed' : 'Held as planned', by.a); });
         DESIGN.forEach(([k]) => { e.design[k] = true; }); VALIDATION.forEach(([k]) => { e.validation[k] = true; });
-        if (!e.plan.measures.length) A.savePlan(a, { outcome: e.sub.a.outcome, measures: ['Live by the target date', 'No more than two hours of downtime at cutover', 'Monthly cost within the agreed budget'] }, by.m); if (!e.plan.agreed) A.agreePlan(a, name);
+        if (!e.plan.measures.length) A.savePlan(a, { outcome: e.sub.a.outcome, measures: ['Live by the target date', 'No more than two hours of downtime at cutover', 'Monthly cost within the agreed spend limit'] }, by.m); if (!e.plan.agreed) A.agreePlan(a, name);
         if (!e.summary) A.saveSummary(a, { assumptions: 'Workloads are as listed in the discovery form. The customer provides firewall exceptions within five working days.', exclusions: 'Application code changes and third-party licences.' }, by.a);
         if (!e.proposal.pricingOk) A.pricing(a, by.m); if (!e.proposal.daSigned) A.daSign(a, 'Design authority'); if (!e.proposal.issued) A.issue(a, by.m);
       }
@@ -369,7 +369,7 @@
         const e = delta.onb; const t0 = Date.now(); prop(delta, { type: 'kickoff', at: t0 + 3600000 }, by.m); A.respond(delta, e.sessions[0].id, true, '', delta.name); A.hold(delta, e.sessions[0].id, 'Scope, team and ways of working agreed', by.m);
         prop(delta, { type: 'ws_migration', at: t0 + 3 * D }, by.a); prop(delta, { type: 'validation', at: t0 + 5 * D }, by.e); e.sessions.slice(1).forEach((x) => A.hold(delta, x.id, x.type === 'validation' ? 'Sizing and landing-zone checks reviewed with the customer' : 'Migration waves agreed', by.a));
         DESIGN.forEach(([k]) => A.task(delta, 'design', k, true, by.a)); VALIDATION.forEach(([k]) => A.task(delta, 'validation', k, true, by.e));
-        A.savePlan(delta, { outcome: e.sub.a.outcome, measures: ['Claims system live in the cloud by 15 December', 'No more than 2 hours of downtime at cutover', 'Monthly cost within the agreed budget'] }, by.m); A.agreePlan(delta, delta.name);
+        A.savePlan(delta, { outcome: e.sub.a.outcome, measures: ['Claims system live in the cloud by 15 December', 'No more than 2 hours of downtime at cutover', 'Monthly cost within the agreed spend limit'] }, by.m); A.agreePlan(delta, delta.name);
         A.saveSummary(delta, { assumptions: 'Workloads are as listed in the discovery form. The customer provides firewall exceptions within five working days. Cutover happens outside business hours.', exclusions: 'Application code changes, third-party licences and end-user training.' }, by.a); A.pricing(delta, by.m); A.daSign(delta, 'Design authority'); A.issue(delta, by.m); e.mobilise = {}; const me = who; // customer e-sign needs a session; set directly for the seed
         const o = e.proposal.options.find((x) => x.k === 'managed'); e.proposal.chosen = 'managed'; e.proposal.signer = delta.name; e.proposal.signedAt = Date.now() - 12 * D; e.proposal.sig = 'esig_seed00001'; e.handover.model = 'managed'; setStatus(e, 'approved'); log(e, `Order form e-signed by ${delta.name}: ${o.t}`, delta.name, 'ok');
         MOBILISE.forEach(([k]) => { e.mobilise[k] = true; }); e.mobilise.budget = delta.tenant.budget; A.startDelivery(delta, by.e);
