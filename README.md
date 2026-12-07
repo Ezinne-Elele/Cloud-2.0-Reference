@@ -8,10 +8,10 @@ Run it by opening a page in a browser, or serve the folder (`python3 -m http.ser
 
 | For | Open | Notes |
 |---|---|---|
-| Customers | `index.html` | Sign in as a **root user** (email, password, second step) or an **IAM user** (Tenant ID or alias, user name, password). The sign-in page also creates a tenant. |
+| Customers | `index.html` | Sign in as a **account owner** (email, password, second step) or an **team member** (Tenant ID or alias, user name, password). The sign-in page also creates a tenant. |
 | Staff | `staff-signin.html` | MTN work account (Microsoft Entra, simulated), then a second step. After sign-in you land on `staff-home.html`, which shows only the apps your roles allow. `staff.html` just redirects to it. |
 
-**Sample profiles.** Both sign-in pages have a small **Sample profiles** dropdown (shown while the demo shortcuts are on). On the customer page it fills the form with a root or IAM user. On the staff page, pick a person and press **Sign in**; it skips the second step. Every sample password is `Demo-Pass-2026`.
+**Sample profiles.** Both sign-in pages have a small **Sample profiles** dropdown (shown while the demo shortcuts are on). On the customer page it fills the form with an account owner or team member. On the staff page, pick a person and press **Sign in**; it skips the second step. Every sample password is `Demo-Pass-2026`.
 
 ## Customer pages
 

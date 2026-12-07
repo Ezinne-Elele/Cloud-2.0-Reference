@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-07T13:32:14.865Z",
-  "passed": 66,
-  "total": 66,
+  "at": "2026-12-07T13:42:48.020Z",
+  "passed": 68,
+  "total": 68,
   "results": [
     {
       "id": "A-01",
@@ -115,7 +115,7 @@
       "id": "A-17",
       "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
       "ok": true,
-      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 14:47.\",\"mfa\":true}"
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 14:57.\",\"mfa\":true}"
     },
     {
       "id": "A-18",
@@ -145,7 +145,7 @@
       "id": "A-22",
       "name": "Packages are not re-created on reload; a saved change persists",
       "ok": true,
-      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftkzr\"]"
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftx1t\"]"
     },
     {
       "id": "B-01",
@@ -224,6 +224,18 @@
       "name": "A business gives its company on screen one, may apply for invoicing with its card, and is not approved before verification",
       "ok": true,
       "detail": "\"Verify the business before approving invoicing.\""
+    },
+    {
+      "id": "B-15",
+      "name": "Ownership moves only when the new owner accepts with the code; the old sign-in is gone",
+      "ok": true,
+      "detail": "{\"ok\":{\"ok\":true,\"next\":\"enroll\"},\"oldIn\":{\"ok\":false,\"field\":\"pw\",\"error\":\"The email or password is not right.\"}}"
+    },
+    {
+      "id": "B-16",
+      "name": "An account closes only when nothing is running or unpaid, and then nobody signs in",
+      "ok": true,
+      "detail": "{\"had\":0,\"again\":{\"ok\":false,\"field\":\"pw\",\"error\":\"This account is closed. Contact MTN support.\"}}"
     },
     {
       "id": "B-14",
@@ -337,7 +349,7 @@
       "id": "E-04",
       "name": "A root email belongs to one tenant",
       "ok": true,
-      "detail": "\"This email is already the root user of a tenant. Sign in as the root user, or use a different email address.\""
+      "detail": "\"This email is already the account owner of a tenant. Sign in as the account owner, or use a different email address.\""
     },
     {
       "id": "E-05",
@@ -355,7 +367,7 @@
       "id": "E-07",
       "name": "An administrator creates a user and can reset the password, but not the root user's",
       "ok": true,
-      "detail": "{\"c\":true,\"rr\":\"Only a user created in this tenant can be reset here. The root user resets by email.\"}"
+      "detail": "{\"c\":true,\"rr\":\"Only a user created in this tenant can be reset here. The account owner resets by email.\"}"
     },
     {
       "id": "E-08",
@@ -367,7 +379,7 @@
       "id": "E-09",
       "name": "A root user keeps at least one second step; removing a user frees the name",
       "ok": true,
-      "detail": "{\"rm\":\"A root user must keep at least one second step. Add another device first.\"}"
+      "detail": "{\"rm\":\"An account owner must keep at least one second step. Add another device first.\"}"
     },
     {
       "id": "E-10",

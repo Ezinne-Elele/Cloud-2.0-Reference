@@ -263,6 +263,24 @@ T('B-12b', 'A business gives its company on screen one, may apply for invoicing 
   as(w, 'demo.admin@mtncloud.ng'); const early = A.decideInvoicing(a, true);
   return pass(!missing.ok && !badInv.ok && !halfSaved && ok.ok && w.MTN.tname(a) === 'Newco Ltd' && a.name === 'Ada Obi' && a.billing.invoicing.state === 'applied' && !early.ok, early.error);
 });
+T('B-15', 'Ownership moves only when the new owner accepts with the code; the old sign-in is gone', () => {
+  const w = W(), A = w.MTN.A; const a = cust(w, 'bisi.coker@ogunagro.ng');
+  const wrongPw = A.startTransfer(a, { name: 'Ada Obi', email: 'ada@ogunagro.ng', password: 'nope' });
+  const started = A.startTransfer(a, { name: 'Ada Obi', email: 'ada@ogunagro.ng', password: w.MTN.DEMO_PW });
+  const early = a.ownerEmail, code = a.transfer.code;
+  const bad = A.acceptTransfer('ada@ogunagro.ng', code === '000000' ? '111111' : '000000', 'Strong-Pass-123');
+  const ok = A.acceptTransfer('ada@ogunagro.ng', code, 'Strong-Pass-123');
+  const oldIn = A.signInRoot('bisi.coker@ogunagro.ng', w.MTN.DEMO_PW);
+  return pass(!wrongPw.ok && started.ok && early === 'bisi.coker@ogunagro.ng' && !bad.ok && ok.ok && ok.next === 'enroll' && a.ownerEmail === 'ada@ogunagro.ng' && !oldIn.ok, { ok, oldIn });
+});
+T('B-16', 'An account closes only when nothing is running or unpaid, and then nobody signs in', () => {
+  const w = W(), A = w.MTN.A; const a = cust(w, 'bisi.coker@ogunagro.ng'); const d = { password: w.MTN.DEMO_PW, confirm: a.tid };
+  const had = a.tenant.vms.length; const blocked = had ? A.closeAccount(a, d) : { ok: false };
+  a.tenant.vms = []; a.billing.invoices.forEach((i) => { i.status = 'paid'; });
+  const wrong = A.closeAccount(a, { password: w.MTN.DEMO_PW, confirm: '1' });
+  const ok = A.closeAccount(a, d), again = A.signInRoot('bisi.coker@ogunagro.ng', w.MTN.DEMO_PW);
+  return pass(!blocked.ok && !wrong.ok && ok.ok && !again.ok && /closed/.test(again.error), { had, again });
+});
 T('B-14', "A customer's own budget alerts but never blocks; the spend limit still does", () => {
   const w = W(), A = w.MTN.A; const a = cust(w, 'bisi.coker@ogunagro.ng'); const limit = a.tenant.budget, used = w.MTN.spend(a);
   const set = A.setOwnBudget(a, 1000), small = A.deploy(a, { name: 'over-own', size: w.MTN.SIZES[0].k, disk: 10 });

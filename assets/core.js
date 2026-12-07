@@ -16,7 +16,7 @@
     pwFails: 5,               // wrong passwords before a sign-in lock
     pwLockMin: 15,            // minutes the sign-in stays locked
     resetTtlMin: 30,          // minutes a password reset code lasts
-    ownerMax: 1,              // a tenant has exactly one root user
+    ownerMax: 1,              // a tenant has exactly one account owner
     pwMin: 10,                // shortest password, for every user
     mfaMax: 8,                // second-step devices one user may register
     fourEyesBudget: 10000000, // a budget at or above this needs a second person
@@ -119,7 +119,7 @@
   const hasConsole = (r) => !!(r && r.morpheus && Object.values(r.morpheus.perms).some((v) => v !== 'none'));
   const mLabel = (m) => { const k = Object.keys(MPRESET).find((x) => m.groups === 'all' && JSON.stringify(mpreset(x)) === JSON.stringify(MFEATURES.reduce((o, f) => (Object.assign(o, { [f.k]: m.perms[f.k] || 'none' })), {}))); return k ? MPRESET[k] : 'Custom'; };
   const defaultRoles = () => [
-    { id: 'owner', name: 'Owner', desc: 'Every right. Belongs to whoever created the tenant and cannot be removed.', perms: PERMS.map((x) => x[0]), system: true, morpheus: mrole('Tenant administrator', 'full') },
+    { id: 'owner', name: 'Account owner', desc: 'Every right. Belongs to whoever created the tenant and cannot be removed.', perms: PERMS.map((x) => x[0]), system: true, morpheus: mrole('Tenant administrator', 'full') },
     { id: 'admin', name: 'Administrator', desc: 'Runs the tenant day to day, except security settings.', perms: ['billing.view', 'billing.pay', 'budget.request', 'people.manage', 'support.view', 'support.manage', 'support.access'], system: true, morpheus: mrole('Cloud administrator', 'admin') },
     { id: 'finance', name: 'Finance', desc: 'Billing, payments, budget and spend limit. No cloud console.', perms: ['billing.view', 'billing.pay', 'budget.request', 'support.view', 'support.manage'], system: true, morpheus: null },
     { id: 'operator', name: 'Cloud operator', desc: 'Works in the cloud console and can see billing and cost.', perms: ['billing.view', 'support.view', 'support.manage'], system: true, morpheus: mrole('Operator', 'operate') },
@@ -292,9 +292,9 @@
     if (x.schema < 3) { if (Object.values(x.users || {}).some((u) => u.kind)) x.schema = 3; else migrateIdentity(x); }
     return x;
   }
-  // Schema 3: from "one email, many memberships" to the AWS model. Each tenant keeps its owner as the root user. Everyone else
-  // becomes an IAM user inside that one tenant, with their old email kept as a contact address. People who held several
-  // memberships now hold several separate IAM users. A root user must set up a second step at the next sign-in.
+  // Schema 3: from "one email, many memberships" to the AWS model. Each tenant keeps its owner as the account owner. Everyone else
+  // becomes a team member inside that one tenant, with their old email kept as a contact address. People who held several
+  // memberships now hold several separate team members. An account owner must set up a second step at the next sign-in.
   function migrateIdentity(x) {
     x.seq = x.seq || {}; x.seq.tid = x.seq.tid || 0; x.pending = null; const old = x.users || {}, users = {}, rootTaken = {};
     const take = (a) => { if (!a.tid) a.tid = mkTid(x.seq.tid = x.seq.tid + 1); if (a.alias === undefined) a.alias = ''; };
@@ -315,7 +315,7 @@
     });
     x.users = users; x.session = null; x.active = null; x.pick = false; x.schema = 3; return x;
   }
-  function load() { let v = null; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* private mode */ } if (v && v.v === 1) S = migrate(v); else seed(); return S; }
+  function load() { let v = null; try { v = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* private mode */ } if (v && v.v === 1) S = migrate(v); else seed(); Object.values(S.accounts).forEach((x) => (x.roles || []).forEach((r) => { if (r.id === 'owner') r.name = 'Account owner'; })); return S; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
   function commit() { save(); if (typeof MTN.render === 'function') MTN.render(); }
   window.addEventListener('storage', (e) => { if (e.key === KEY) { load(); if (typeof MTN.render === 'function') MTN.render(); } });
@@ -331,6 +331,28 @@
   };
   const locked = (a) => !!a && !!a.security.requireCompany && !isOwner(a) && S.method !== 'sso';
   const tname = (a) => a.business.company || a.name || a.ownerEmail;
+  const TRANSFER_DAYS = 7;
+  function openTransfer(a, d, by) {
+    if (a.closed) return { ok: false, error: 'This account is closed.' };
+    if (a.type !== 'business') return { ok: false, error: 'An individual account belongs to one person and cannot be transferred.' };
+    const email = String(d.email || '').trim().toLowerCase(), name = String(d.name || '').trim();
+    if (name.length < 2) return { ok: false, field: 'name', error: "Enter the new owner's full name." };
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@' + STAFF_DOMAIN)) return { ok: false, field: 'email', error: 'Enter a valid email address.' };
+    if (S.users[email]) return { ok: false, field: 'email', error: 'This email already owns an account. Use a different address.' };
+    a.transfer = { email, name, code: String(Math.floor(100000 + Math.random() * 900000)), at: Date.now(), tries: 0, by };
+    sendTo(email, { cat: 'code', subject: `You are asked to own ${tname(a)} on MTN Cloud`, body: `Hi ${first(name)}, open the MTN Cloud sign-in page, choose "Accept an account transfer" and enter the code ${a.transfer.code}. It works for ${TRANSFER_DAYS} days.` });
+    sendTo(a.ownerEmail, { cat: 'account', subject: 'Ownership transfer started', body: `${by === 'staff' ? 'MTN support' : 'You'} started moving ownership of ${tname(a)} to ${email}. Nothing changes until they accept. If you did not expect this, contact MTN support.` });
+    const who2 = by === 'staff' ? staffName() : label(S.session);
+    ev('account.transfer_started', a, { to: email, by }); audit(who2, `Started an ownership transfer to ${email}`, a, Date.now(), { action: 'account.transfer_started', after: email, reason: d.reason || '' });
+    commit(); return { ok: true };
+  }
+  // What must be cleared before an account can close.
+  function closeBlockers(a) {
+    const out = [], n = a.tenant ? a.tenant.vms.length : 0, due = a.billing.invoices.filter((i) => i.status !== 'paid').length;
+    if (n) out.push(`Delete your ${n} running ${n === 1 ? 'service' : 'services'} in the cloud console first.`);
+    if (due) out.push(`Pay your ${due} open ${due === 1 ? 'invoice' : 'invoices'} first.`);
+    return out;
+  }
   // Invoicing rules, shared by the billing step and the later application. Approval itself waits for verification.
   function checkInvoicing(a, d) {
     if (a.type !== 'business' || a.verification.state === 'declined') return { ok: false, error: 'Invoicing is for businesses we can verify.' };
@@ -499,9 +521,9 @@
 
   const A = {
     /* ---------- Identity: the AWS model ----------
-       A tenant owns its identities. It has one root user (email, password and a compulsory second step) and any number of
-       IAM users (Tenant ID, user name, password). A person who works in three tenants has three separate sign-ins.
-       Internally every sign-in is a "principal id": the root email for a root user, "<tenant id>/<user name>" for an IAM user.
+       A tenant owns its identities. It has one account owner (email, password and a compulsory second step) and any number of
+       team members (Tenant ID, user name, password). A person who works in three tenants has three separate sign-ins.
+       Internally every sign-in is a "principal id": the owner email for an account owner, "<tenant id>/<user name>" for a team member.
        S.session holds a principal id. Nothing is signed in until every step is done, so a half-finished sign-in lives in S.pending. */
 
     // ---- the pending step (password right, second step or first-time password change still to do) ----
@@ -517,31 +539,32 @@
       return 'done';
     },
     advance(u, method) {
+      const t = S.accounts[u.tenantId]; if (t && t.closed) { S.pending = null; save(); return { ok: false, field: 'pw', error: 'This account is closed. Contact MTN support.' }; }
       const step = A.nextStep(u);
       if (step === 'done') { S.pending = null; A.enter(u.pid, method); audit(label(u.pid), 'Signed in', me(), Date.now(), { action: 'signin' }); commit(); return { ok: true, next: 'done' }; }
       S.pending = { pid: u.pid, stage: step, method, at: Date.now() }; save(); return { ok: true, next: step };
     },
-    // A signed-in or half-signed-in person must still be "ready": a root user has confirmed the email and set up a second step.
-    ready() { const u = S.session && S.users[S.session]; return !!u && !S.pending && (u.kind !== 'root' || (u.emailVerified && u.mfa.length > 0)); },
+    // A signed-in or half-signed-in person must still be "ready": an account owner has confirmed the email and set up a second step.
+    ready() { const u = S.session && S.users[S.session]; return !!u && !S.pending && !(S.accounts[u.tenantId] || {}).closed && (u.kind !== 'root' || (u.emailVerified && u.mfa.length > 0)); },
 
-    // ---- sign-up: root user only ----
+    // ---- sign-up: account owner only ----
     signUp(email, pw) {
       email = String(email).trim().toLowerCase();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, field: 'email', error: 'Enter a valid email address.' };
       if (email.endsWith('@' + STAFF_DOMAIN)) return { ok: false, field: 'email', error: 'MTN staff accounts cannot be customer accounts. Staff sign in at the staff sign-in.' };
       const bad = pwProblem(pw); if (bad) return { ok: false, field: 'pw', error: bad };
-      if (S.users[email]) return { ok: false, field: 'email', error: 'This email is already the root user of a tenant. Sign in as the root user, or use a different email address.', exists: true };
+      if (S.users[email]) return { ok: false, field: 'email', error: 'This email is already the account owner of a tenant. Sign in as the account owner, or use a different email address.', exists: true };
       const a = blankAcct({ ownerEmail: email, name: '' });
       const u = newUser({ pid: email, kind: 'root', email, tenantId: a.id, pw: hash(pw), emailVerified: false });
       a.members[0].email = email; S.accounts[a.id] = a; S.users[email] = u; u.accountId = a.id;
-      A.sendConfirm(email); ev('account.created', a, { method: 'password' }); audit(email, 'Created a tenant and its root user', a, Date.now(), { action: 'account.created' });
+      A.sendConfirm(email); ev('account.created', a, { method: 'password' }); audit(email, 'Created a tenant and its account owner', a, Date.now(), { action: 'account.created' });
       S.pending = { pid: email, stage: 'confirm', method: 'password', at: Date.now() }; commit(); return { ok: true, created: true, next: 'confirm', tid: a.tid };
     },
-    // The email code. It proves the root email is real before anything else happens.
+    // The email code. It proves the owner email is real before anything else happens.
     sendConfirm(email) {
       const u = S.users[email]; if (!u || u.emailVerified) return { ok: false };
       u.verifyCode = String(Math.floor(100000 + Math.random() * 900000)); u.verifyAt = Date.now(); u.verifyTries = 0;
-      sendTo(email, { cat: 'code', subject: 'Your MTN Cloud verification code', body: `Your code is ${u.verifyCode}. Enter it to finish creating your root user. It expires in ${LIMITS.resetTtlMin} minutes.` });
+      sendTo(email, { cat: 'code', subject: 'Your MTN Cloud verification code', body: `Your code is ${u.verifyCode}. Enter it to finish creating your account owner. It expires in ${LIMITS.resetTtlMin} minutes.` });
       save(); return { ok: true };
     },
     confirmCode(code) {
@@ -550,13 +573,13 @@
       if ((u.verifyTries = (u.verifyTries || 0) + 1) > 5) { u.verifyCode = ''; save(); return { ok: false, field: 'code', error: 'Too many wrong codes. Ask for a new one.' }; }
       if (digits(code) !== u.verifyCode) { save(); return { ok: false, field: 'code', error: 'That code is not right.' }; }
       u.emailVerified = true; u.verifyCode = ''; ev('person.email_confirmed', null, { email: u.email });
-      audit(u.email, 'Confirmed the root email', null, Date.now(), { action: 'person.email_confirmed', target: u.email });
+      audit(u.email, 'Confirmed the owner email', null, Date.now(), { action: 'person.email_confirmed', target: u.email });
       Object.values(S.accounts).filter((a) => a.ownerEmail === u.email).forEach(activateIfReady);
       return A.advance(u, p.method);
     },
 
     // ---- sign-in ----
-    // Root user: email, password, then the second step.
+    // Account owner: email, password, then the second step.
     // Demo only: a sample profile picked on the sign-in page gets its sample password back and any old lock cleared.
     demoRestore(ref, username) {
       if (!demoOn()) return false;
@@ -570,14 +593,14 @@
       if (!u || u.kind !== 'root') return { ok: false, field: 'pw', error: 'The email or password is not right.' };
       return checkPassword(u, pw, 'email', 'password');
     },
-    // IAM user: Tenant ID (or alias), user name, password. The message never says which of the three was wrong.
+    // team member: Tenant ID (or alias), user name, password. The message never says which of the three was wrong.
     signInIam(ref, username, pw) {
       const a = tenantByRef(ref), u = a && S.users[iamPid(a, username)];
       if (!u || u.kind !== 'iam') return { ok: false, field: 'pw', error: 'The Tenant ID, user name or password is not right.' };
       if (a.security.requireCompany) return { ok: false, field: 'pw', error: 'This tenant needs company sign-in. Use the company sign-in button instead.', needsSso: true };
       return checkPassword(u, pw, 'username', 'password');
     },
-    // Company sign-in for a tenant that connected its directory. The directory vouches for the work email, which must match an IAM user's contact email.
+    // Company sign-in for a tenant that connected its directory. The directory vouches for the work email, which must match a team member's contact email.
     signInSso(ref, workEmail) {
       const a = tenantByRef(ref), em = String(workEmail || '').trim().toLowerCase();
       if (!a || !a.security.directory) return { ok: false, field: 'tenant', error: 'This tenant has not connected a company sign-in.' };
@@ -616,11 +639,11 @@
       audit(label(u.pid), 'Changed their password', S.accounts[u.tenantId], Date.now(), { action: 'person.password_changed', target: u.pid });
       if (p) return A.advance(u, p.method); commit(); return { ok: true };
     },
-    // Forgotten root password: a code by email. IAM users cannot reset their own; an administrator does it.
+    // Forgotten owner password: a code by email. Team members cannot reset their own; an administrator does it.
     requestReset(email) {
       email = String(email).trim().toLowerCase(); const u = S.users[email];
       if (u && u.kind === 'root') { u.reset = { code: String(Math.floor(100000 + Math.random() * 900000)), at: Date.now(), tries: 0 }; sendTo(email, { cat: 'code', subject: 'Your MTN Cloud password reset code', body: `Your code is ${u.reset.code}. It expires in ${LIMITS.resetTtlMin} minutes. If you did not ask for this, ignore this email. Signing in still needs your second step.` }); save(); }
-      return { ok: true, message: 'If a root user uses this email, we sent it a reset code.' };
+      return { ok: true, message: 'If an account owner uses this email, we sent it a reset code.' };
     },
     // A reset proves the email, never the second step: the person still passes it at the next sign-in.
     resetPassword(email, code, pw) {
@@ -630,13 +653,13 @@
       if (digits(code) !== r.code) { r.tries++; save(); return { ok: false, field: 'code', error: 'That code is not right.' }; }
       const bad = pwProblem(pw); if (bad) return { ok: false, field: 'pw', error: bad };
       u.pw = hash(pw); u.reset = null; u.fails = 0; u.lockUntil = 0; u.emailVerified = true; u.verifyCode = ''; u.mustChange = false;
-      audit(email, 'Reset the root password', S.accounts[u.tenantId], Date.now(), { action: 'person.password_reset', target: email }); commit(); return { ok: true };
+      audit(email, 'Reset the owner password', S.accounts[u.tenantId], Date.now(), { action: 'person.password_reset', target: email }); commit(); return { ok: true };
     },
-    // Lost second step on a root user: an emailed request that support handles with proof of identity. Design only in this demo.
+    // Lost second step on an account owner: an emailed request that support handles with proof of identity. Design only in this demo.
     requestMfaRecovery(email) {
       email = String(email).trim().toLowerCase(); const u = S.users[email];
       if (u && u.kind === 'root') { audit(email, 'Asked support to recover a lost second step', S.accounts[u.tenantId], Date.now(), { action: 'mfa.recovery_requested', target: email }); sendTo(email, { cat: 'account', subject: 'We received your request to recover your second step', body: 'Support will contact you to confirm who you are. This can take up to two working days. Nothing changes until then.' }); save(); }
-      return { ok: true, message: 'If a root user uses this email, support will contact it to confirm who you are.' };
+      return { ok: true, message: 'If an account owner uses this email, support will contact it to confirm who you are.' };
     },
 
     // ---- second steps (authenticator app and passkeys). Several devices are allowed. ----
@@ -666,11 +689,11 @@
     mfaRemove(id) {
       const u = S.users[S.session]; if (!u) return { ok: false, error: 'Sign in first.' };
       const d = u.mfa.find((x) => x.id === id); if (!d) return { ok: false, error: 'This device is already gone.' };
-      const a = S.accounts[u.tenantId]; if (u.mfa.length <= 1 && (u.kind === 'root' || (a && a.security.mfa))) return { ok: false, error: u.kind === 'root' ? 'A root user must keep at least one second step. Add another device first.' : 'This tenant requires a second step. Add another device first.' };
+      const a = S.accounts[u.tenantId]; if (u.mfa.length <= 1 && (u.kind === 'root' || (a && a.security.mfa))) return { ok: false, error: u.kind === 'root' ? 'An account owner must keep at least one second step. Add another device first.' : 'This tenant requires a second step. Add another device first.' };
       u.mfa = u.mfa.filter((x) => x !== d); audit(label(u.pid), `Removed the second step "${d.name}"`, a, Date.now(), { action: 'mfa.removed', target: u.pid }); commit(); return { ok: true };
     },
     newRecoveryCodes() {
-      const u = S.users[S.session]; if (!u || u.kind !== 'root') return { ok: false, error: 'Only the root user has recovery codes.' };
+      const u = S.users[S.session]; if (!u || u.kind !== 'root') return { ok: false, error: 'Only the account owner has recovery codes.' };
       const codes = recoveryNew(); u.recovery = codes.map((c) => hash(c)); audit(label(u.pid), 'Made new recovery codes', S.accounts[u.tenantId], Date.now(), { action: 'mfa.recovery_new', target: u.pid }); commit(); return { ok: true, recovery: codes };
     },
     // The recovery codes have been shown and saved: the sign-up is complete.
@@ -686,22 +709,71 @@
       S.pick = false; S.active = a ? a.id : null; if (a) { const m = memberOf(a, pid); if (m) m.lastSeen = Date.now(); const u = S.users[pid]; if (u) u.lastTenant = a.id; }
     },
 
+    // ---- ownership transfer (business accounts) and closing the account ----
+    startTransfer(a, d) {
+      if (!isOwner(a)) return { ok: false, error: 'Only the account owner can transfer ownership.' };
+      const u = S.users[S.session]; if (!u || u.pw !== hash(String(d.password || ''))) return { ok: false, field: 'password', error: 'That password is not right.' };
+      return openTransfer(a, d, 'owner');
+    },
+    // When the owner has already left, MTN staff start it after checking the company's documents.
+    staffTransfer(a, d) {
+      if (!staffCan('tenants.suspend')) return deny('move the ownership of an account');
+      if (!String(d.reason || '').trim()) return { ok: false, field: 'reason', error: 'Say what you checked.' };
+      return openTransfer(a, d, 'staff');
+    },
+    cancelTransfer(a) {
+      if (!isOwner(a)) return { ok: false, error: 'Only the account owner can cancel a transfer.' };
+      if (!a.transfer) return { ok: false, error: 'There is no transfer to cancel.' };
+      audit(label(S.session), `Cancelled the ownership transfer to ${a.transfer.email}`, a); a.transfer = null; commit(); return { ok: true };
+    },
+    // The new owner proves the email with the code, picks a password, then sets up a second step like any account owner.
+    acceptTransfer(email, code, pw) {
+      email = String(email || '').trim().toLowerCase();
+      const a = Object.values(S.accounts).find((x) => x.transfer && x.transfer.email === email && !x.closed), t = a && a.transfer;
+      if (!t || Date.now() - t.at > TRANSFER_DAYS * 86400000 || t.tries >= 5) return { ok: false, field: 'code', error: 'There is no open transfer for this email and code. Ask for a new one.' };
+      if (digits(code) !== t.code) { t.tries++; save(); return { ok: false, field: 'code', error: 'There is no open transfer for this email and code. Ask for a new one.' }; }
+      const bad = pwProblem(pw); if (bad) return { ok: false, field: 'pw', error: bad };
+      if (S.users[email]) return { ok: false, field: 'email', error: 'This email already owns an account.' };
+      const old = a.ownerEmail, m = a.members.find((x) => x.roleId === 'owner');
+      delete S.users[old]; if (S.session === old) S.session = null;
+      const u = newUser({ pid: email, kind: 'root', email, name: t.name, tenantId: a.id, pw: hash(pw), emailVerified: true }); u.accountId = a.id; S.users[email] = u;
+      Object.assign(m, { email, name: t.name, lastSeen: 0 }); if (m.contact) m.contact = email;
+      a.ownerEmail = email; a.name = t.name; a.business.role = '';
+      a.billing.contacts = [...new Set(a.billing.contacts.map((c) => (c === old ? email : c)))];
+      if (a.billing.details && a.billing.details.contact === old) a.billing.details.contact = email;
+      if (a.mUsers) delete a.mUsers[old];
+      a.transfer = null;
+      sendTo(old, { cat: 'account', subject: 'You no longer own this MTN Cloud account', body: `Ownership of ${tname(a)} moved to ${email}. If you did not expect this, contact MTN support now.` });
+      ev('account.transferred', a, { to: email }); audit(email, `Accepted ownership of the account from ${old}`, a, Date.now(), { action: 'account.transferred', before: old, after: email });
+      const r = A.advance(u, 'password'); commit(); return r;
+    },
+    closeAccount(a, d) {
+      if (!isOwner(a)) return { ok: false, error: 'Only the account owner can close the account.' };
+      const u = S.users[S.session]; if (!u || u.pw !== hash(String(d.password || ''))) return { ok: false, field: 'password', error: 'That password is not right.' };
+      if (digits(d.confirm) !== String(a.tid)) return { ok: false, field: 'confirm', error: 'Type the 12-digit Tenant ID to confirm.' };
+      const stop = closeBlockers(a); if (stop.length) return { ok: false, error: stop.join(' ') };
+      a.closed = { at: Date.now(), by: S.session }; a.transfer = null; a.mUsers = {};
+      sendTo(a.ownerEmail, { cat: 'account', subject: 'Your MTN Cloud account is closed', body: `${tname(a)} is closed. Nobody can sign in to it. MTN keeps your invoices.${a.billing.wallet.balance > 0 ? ` We will refund your wallet balance of ${naira(a.billing.wallet.balance)}.` : ''}` });
+      ev('account.closed', a, {}); audit(label(S.session), 'Closed the account', a, Date.now(), { action: 'account.closed' });
+      S.session = null; S.pending = null; commit(); return { ok: true };
+    },
+
     // ---- the tenant's alias (the readable half of the sign-in address) ----
     setAlias(a, alias) {
-      if (!isOwner(a)) return { ok: false, error: 'Only the root user can change the alias.' };
+      if (!isOwner(a)) return { ok: false, error: 'Only the account owner can change the alias.' };
       alias = String(alias || '').trim().toLowerCase();
       if (alias && !/^[a-z][a-z0-9-]{2,39}$/.test(alias)) return { ok: false, field: 'alias', error: 'Use 3 to 40 letters, digits or hyphens, starting with a letter.' };
       if (alias && Object.values(S.accounts).some((x) => x !== a && x.alias === alias)) return { ok: false, field: 'alias', error: 'Another tenant already uses this alias.' };
       const before = a.alias; a.alias = alias; audit(label(S.session), `Changed the tenant alias from ${before || 'none'} to ${alias || 'none'}`, a, Date.now(), { action: 'tenant.alias', before, after: alias }); commit(); return { ok: true };
     },
 
-    // ---- IAM users: an administrator creates them with a first-time password ----
+    // ---- team members: an administrator creates them with a first-time password ----
     createUser(a, d) {
       if (!can('people.manage', a)) return { ok: false, error: 'Your role cannot add users.' };
       if (a.type === 'individual') return { ok: false, error: 'An individual tenant has one person. Start a business tenant to add a team.' };
       const username = String(d.username || '').trim().toLowerCase(), name = String(d.name || '').trim(), contact = String(d.contact || '').trim().toLowerCase();
       if (!/^[a-z0-9][a-z0-9._-]{1,31}$/.test(username)) return { ok: false, field: 'username', error: 'A user name has 2 to 32 letters, digits, dots, hyphens or underscores.' };
-      if (username === 'root') return { ok: false, field: 'username', error: 'This name is reserved for the root user.' };
+      if (username === 'root') return { ok: false, field: 'username', error: 'This name is reserved for the account owner.' };
       if (a.members.some((m) => m.email === iamPid(a, username))) return { ok: false, field: 'username', error: 'This tenant already has a user with this name.' };
       if (contact && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) return { ok: false, field: 'contact', error: 'Enter a valid email address, or leave it empty.' };
       if (contact && a.security.domain && !contact.endsWith('@' + a.security.domain)) return { ok: false, field: 'contact', error: `This tenant only allows the @${a.security.domain} email domain. Change this under Sign-in and security.` };
@@ -715,16 +787,16 @@
       ev('member.created', a, { user: username, role: r.id }); audit(by, `Created the user ${username} as ${r.name}`, a, Date.now(), { action: 'member.created', target: pid, after: r.id }); commit();
       return { ok: true, password: pw, username, tid: a.tid };
     },
-    // An administrator gives a user a new first-time password. The user must change it at the next sign-in. The root user resets through email instead.
+    // An administrator gives a user a new first-time password. The user must change it at the next sign-in. The account owner resets through email instead.
     resetUserPassword(a, pid, password) {
       if (!can('people.manage', a)) return { ok: false, error: 'Your role cannot reset passwords.' };
-      const m = a.members.find((x) => x.email === pid), u = S.users[pid]; if (!m || !u || u.kind !== 'iam') return { ok: false, error: 'Only a user created in this tenant can be reset here. The root user resets by email.' };
+      const m = a.members.find((x) => x.email === pid), u = S.users[pid]; if (!m || !u || u.kind !== 'iam') return { ok: false, error: 'Only a user created in this tenant can be reset here. The account owner resets by email.' };
       if (pid === S.session) return { ok: false, error: 'Change your own password under Sign-in and security.' };
       const pw = password ? String(password) : tempPassword(); const bad = pwProblem(pw); if (bad) return { ok: false, field: 'password', error: bad };
       u.pw = hash(pw); u.mustChange = true; u.fails = 0; u.lockUntil = 0;
       audit(nameOf(S.session), `Reset the password of ${m.username}`, a, Date.now(), { action: 'person.password_reset', target: pid }); commit(); return { ok: true, password: pw };
     },
-    // Removes a second step for a user who lost the device. Only an administrator, and never for the root user.
+    // Removes a second step for a user who lost the device. Only an administrator, and never for the account owner.
     resetUserMfa(a, pid) {
       if (!can('people.manage', a)) return { ok: false, error: 'Your role cannot do this.' };
       const u = S.users[pid]; if (!u || u.kind !== 'iam' || u.tenantId !== a.id) return { ok: false, error: 'Only a user created in this tenant can be reset here.' };
@@ -1020,6 +1092,7 @@
     deploy(a, v) {
       if (!a.tenant) return { ok: false, error: 'No access.' };
       if (a.suspension) return { ok: false, error: 'This account is suspended. Contact MTN support.' };
+      if (a.closed) return { ok: false, error: 'This account is closed.' };
       const name = String(v.name).trim();
       if (!/^[a-z][a-z0-9-]{2,30}$/.test(name)) return { ok: false, field: 'vname', error: 'Use 3 to 31 lowercase letters, numbers or hyphens, starting with a letter.' };
       if (a.tenant.vms.some((x) => x.name === name)) return { ok: false, field: 'vname', error: 'You already have an instance with this name.' };
@@ -1167,12 +1240,12 @@
       <div class="m-h">Demo shortcuts are ${demoOn() ? 'on for everyone' : 'off (only the Demo administrator sees them)'}</div><button data-act="demo-flag">${ic('gauge', 'ic-s')}Turn demo shortcuts ${demoOn() ? 'off' : 'on'}</button>
       <div class="m-h">Go to</div>
       <a href="index.html">${ic('user', 'ic-s')}Public sign-in</a><a href="console.html">${ic('home', 'ic-s')}Customer portal</a><a href="morpheus.html">${ic('server', 'ic-s')}Cloud console (Morpheus)</a><a href="staff-signin.html">${ic('users', 'ic-s')}MTN staff sign-in</a><a href="staff.html">${ic('building', 'ic-s')}Staff apps</a><a href="desk.html">${ic('life', 'ic-s')}Support desk</a><a href="staff-access.html">${ic('shield', 'ic-s')}Staff access</a><hr>
-      <div class="m-h">Sign in as a root user (skips the second step)</div>
+      <div class="m-h">Sign in as an account owner (skips the second step)</div>
       <button data-act="demo-as" data-pid="tobi.adeyemi@gmail.com">${ic('user', 'ic-s')}Individual, active</button>
       <button data-act="demo-as" data-pid="bisi.coker@ogunagro.ng">${ic('building', 'ic-s')}Business, card and wallet</button>
       <button data-act="demo-as" data-pid="kunle.ajayi@deltashield.ng">${ic('building', 'ic-s')}Business, invoiced</button>
       <button data-act="demo-as" data-pid="halima@sahelagro.ng">${ic('building', 'ic-s')}Business waiting for review</button>
-      <div class="m-h">Sign in as an IAM user</div>
+      <div class="m-h">Sign in as a team member</div>
       ${[['ogun-agro', 'funmi.adeyemi', 'users', 'Finance, no console'], ['delta-shield', 'emeka.nwosu', 'users', 'Cloud operator'], ['ogun-agro', 'priya.nwosu', 'users', 'Consultant, in Ogun Agro'], ['delta-shield', 'priya.nwosu', 'users', 'Same consultant, in Delta Shield']].map(([t, un, icon, txt]) => { const a = tenantByRef(t); return a ? `<button data-act="demo-as" data-pid="${esc(iamPid(a, un))}">${ic(icon, 'ic-s')}${esc(txt)}</button>` : ''; }).join('')}<hr>
       <button data-act="demo-reset">${ic('trash', 'ic-s')}Reset the demo</button></div></div>`;
   }
@@ -1204,6 +1277,6 @@
   const balCard = (t, used, foot) => { const pct = Math.min(100, Math.round((used / t.budget) * 100)), left = Math.max(0, t.budget - used); return `<div class="idcard bal"><div class="hd"><span>Left to deploy this month</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="${naira(left)} left to deploy">${naira(left)}</div><div class="foilbar" aria-hidden="true"><i class="used" style="width:${pct}%"></i><i class="left"></i></div><div class="foot"><span>${naira(used)} used</span><b>of ${naira(t.budget)}</b></div>${pct >= 100 ? '<div class="foot"><b>Spend limit reached. New deployments are blocked.</b></div>' : pct >= 80 ? '<div class="foot"><b>' + pct + '% used</b></div>' : ''}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`; };
   const stripCard = (ref, now, names, line) => `<div class="idcard strip"><div class="hd"><span>${line}</span><span class="brand-mark">MTN</span></div><div class="amt" style="font-size:clamp(26px,2.6vw,34px)">${ref}</div><div class="segs" role="img" aria-label="Step ${now} of ${names.length}: ${names[now - 1]}">${names.map((n, i) => `<i class="${i + 1 < now ? 'done' : i + 1 === now ? 'now' : 'ahead'}"></i>`).join('')}</div><div class="foot"><span>Step ${now} of ${names.length}</span><b>${names[now - 1]}</b></div></div>`;
   const gaugeCard = (o) => `<div class="idcard bal"><div class="hd"><span>${o.title}</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="${o.title}: ${o.amt}">${o.amt}</div><div class="foilbar" aria-hidden="true"><i class="used" style="width:${Math.max(0, Math.min(100, o.pct))}%"></i><i class="left"></i></div><div class="foot"><span>${o.l}</span><b>${o.r}</b></div>${o.rows ? `<div class="rows">${o.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>` : ''}</div>`;
-  Object.assign(MTN, { gaugeCard, balCard, stripCard, idCard, fmtTid, LIMITS, LEVELS, VAT, STAFF_DOMAIN, demoOn, demoVisible, setDemo, staffCan, sendTo, owners, needsSecond, audit, ev, send, locked, PERMS, MLV, MLV_ORDER, MFEATURES, MLOCKED, MGROUPS, MPRESET, mpreset, hasConsole, mLabel, maxLevel, mphPending, tenantsOf, memberOf, label, contactOf, tenantByRef, iamPid, isIam, DEMO_PW, totpCode, pwProblem, can, canGrant, isOwner, roleOf, roleById, tname, nameOf, who, visible, BUDGET_LIST, mine: (a, m) => m.to === a.ownerEmail || (!!a.phone.number && m.to === a.phone.number) || (!!a.billing.alertPhone && m.to === a.billing.alertPhone), SERVICES, VAT, ymOf, addMonths, monthLabel, currentLines, walletAccount, state, me, acct, spend, vmCost, A, cacCheck, normPhone, toast, modal, openMessages, closeDrawer, unreadCount, demoMenu, commit, save, load,
+  Object.assign(MTN, { closeBlockers, gaugeCard, balCard, stripCard, idCard, fmtTid, LIMITS, LEVELS, VAT, STAFF_DOMAIN, demoOn, demoVisible, setDemo, staffCan, sendTo, owners, needsSecond, audit, ev, send, locked, PERMS, MLV, MLV_ORDER, MFEATURES, MLOCKED, MGROUPS, MPRESET, mpreset, hasConsole, mLabel, maxLevel, mphPending, tenantsOf, memberOf, label, contactOf, tenantByRef, iamPid, isIam, DEMO_PW, totpCode, pwProblem, can, canGrant, isOwner, roleOf, roleById, tname, nameOf, who, visible, BUDGET_LIST, mine: (a, m) => m.to === a.ownerEmail || (!!a.phone.number && m.to === a.phone.number) || (!!a.billing.alertPhone && m.to === a.billing.alertPhone), SERVICES, VAT, ymOf, addMonths, monthLabel, currentLines, walletAccount, state, me, acct, spend, vmCost, A, cacCheck, normPhone, toast, modal, openMessages, closeDrawer, unreadCount, demoMenu, commit, save, load,
     setViewer(fn) { viewerFilter = fn; }, finishActivations });
 })();
