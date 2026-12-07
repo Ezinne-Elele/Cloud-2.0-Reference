@@ -449,8 +449,14 @@ T('E-26', 'Customers see MTN staff as "MTN Cloud" and no internal approval steps
   add('Ngozi Adebayo', 'Gave the first approval for a spend limit of 1. A second person must approve', 'budget.request_first_approval');
   add('Ngozi Adebayo', 'Internal reason (approved by Dayo Cole): 1 to 2', 'budget.changed', { before: 1000000, after: 2000000 });
   add('Ifeoma Nnaji', 'Ifeoma Nnaji offered a solution for MTC-1', 'ticket');
+  add('Ngozi Adebayo', 'Asked for a credit of 5 against INV-1. A second finance approver must agree', 'credit.requested');
+  add('Ngozi Adebayo', 'Issued credit note CN-1 for 5 against INV-1: goodwill, risk of churn', 'credit.issued', { after: 5, target: 'INV-1' });
+  add('Kemi Bello', 'Added a case note', '');
+  add('Kemi Bello', 'Recommended approval with a starting spend limit of 9, waiting for a second reviewer', '');
+  add('Kemi Bello', 'Suspended the account: suspected fraud', '');
+  add('Kemi Bello', 'Some future internal step', 'tenant.something_new');
   const rows = w.Acc.forCustomer(o), all = rows.map((x) => x.actor + ' | ' + x.text).join('\n');
-  return pass(!/first approval|Internal reason|Dayo|Ngozi Adebayo/.test(all) && /MTN Cloud \| Spend limit changed/.test(all) && /Ifeoma Nnaji \| Ifeoma/.test(all), rows.slice(0, 4).map((x) => x.actor + ' | ' + x.text));
+  return pass(!/first approval|Internal reason|Dayo|Ngozi Adebayo|case note|Recommended|fraud|churn|future|finance approver/.test(all) && /Issued a credit of/.test(all) && /MTN Cloud \| Suspended the account(\n|$)/.test(all) && /MTN Cloud \| Spend limit changed/.test(all) && /Ifeoma Nnaji \| Ifeoma/.test(all), rows.slice(0, 4).map((x) => x.actor + ' | ' + x.text));
 });
 T('E-12', 'Old data moves into the new model: roots, IAM users and Tenant IDs', () => {
   H.load(fs.readFileSync(__dirname + '/fixtures/v7-email-model.json', 'utf8'));

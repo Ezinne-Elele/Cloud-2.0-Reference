@@ -170,17 +170,27 @@
     return 'other';
   };
   const filter = { who: '', area: '', from: '', to: '' };
-  // What a customer may see. MTN's internal approval steps are left out (the outcome is its own entry),
-  // and MTN staff appear as "MTN Cloud", except on support requests, where the customer already knows their engineer.
-  const INTERNAL = ['budget.request_first_approval', 'budget.request_approved', 'budget.change_requested', 'budget.change_declined', 'budget.requested'];
+  // What a customer may see. Their own actions show as written. Anything done by MTN is hidden unless it is listed
+  // here, so a new staff action stays private until someone decides otherwise. Each returns the wording to show.
+  const same = (x) => x.text;
+  const FROM_MTN = {
+    ticket: same, 'invoice.issued': same, 'invoice.paid': same, 'invoicing.approved': same, 'invoicing.declined': same, 'account.transfer_started': same,
+    'budget.changed': (x) => `Spend limit changed from ${MTN.naira(x.before)} to ${MTN.naira(x.after)}`,
+    'budget.request_declined': () => 'Declined your spend limit request',
+    'credit.issued': (x) => `Issued a credit of ${MTN.naira(x.after)} against ${x.target}`,
+    engagement: (x) => (/^(Asked for (more discovery|availability)|Proposed |Booked |Held |Qualified |Signed off|Issued the order form|Started delivery|(Approved|Completed) milestone|Passed the quality gate)/.test(x.text) ? x.text : ''),
+  };
+  // Older entries have no action code, only wording.
+  const wording = (x) => (/^Suspended the account/.test(x.text) ? 'Suspended the account'
+    : /^(Approved .+ as |Asked .+ for more information$|Reactivated the account|Sent reminder \d|Read Morpheus|(Created|Updated) the Morpheus user|Opened the cloud console)/.test(x.text) || /^Declined (?!the |spend )/.test(x.text) ? x.text : '');
   const forCustomer = (a) => {
     const own = new Set([a.name, ...a.members.map((m) => MTN.nameOf(m.email, m))]);
-    return MTN.state().audit.filter((x) => x.acct === a.id && !INTERNAL.includes(x.action) && !/waiting for Finance/.test(x.text)).map((x) => {
-      const theirs = x.realm === 'customer' || x.action === 'ticket' || /^signin/.test(x.action || '') || (x.realm !== 'staff' && own.has(x.actor));
-      // a limit change carries MTN's internal reason and approver, so only the figures are shown
-      const text = x.action === 'budget.changed' ? `Spend limit changed from ${MTN.naira(x.before)} to ${MTN.naira(x.after)}` : x.text;
-      return Object.assign({}, x, { actor: theirs ? x.actor : 'MTN Cloud', text });
-    });
+    return MTN.state().audit.filter((x) => x.acct === a.id).map((x) => {
+      if (x.realm === 'customer' || /^signin/.test(x.action || '') || (x.realm !== 'staff' && own.has(x.actor))) return x;
+      const rule = x.action ? FROM_MTN[x.action] : wording, text = rule ? rule(x) : '';
+      // support requests keep the engineer's name, which the customer already knows
+      return text ? Object.assign({}, x, { actor: x.action === 'ticket' ? x.actor : 'MTN Cloud', text }) : null;
+    }).filter(Boolean);
   };
   const logRows = (a) => forCustomer(a).sort((x, y) => y.at - x.at);
   const filtered = (a) => logRows(a).filter((x) => (!filter.who || x.actor === filter.who) && (!filter.area || areaOf(x) === filter.area)

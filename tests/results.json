@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T18:07:34.717Z",
+  "at": "2026-12-07T18:13:08.023Z",
   "passed": 73,
   "total": 73,
   "results": [
@@ -115,7 +115,7 @@
       "id": "A-17",
       "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
       "ok": true,
-      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 19:22.\",\"mfa\":true}"
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 19:28.\",\"mfa\":true}"
     },
     {
       "id": "A-18",
@@ -145,7 +145,7 @@
       "id": "A-22",
       "name": "Packages are not re-created on reload; a saved change persists",
       "ok": true,
-      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftbzp\"]"
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshift5k1\"]"
     },
     {
       "id": "B-01",
@@ -421,7 +421,7 @@
       "id": "E-26",
       "name": "Customers see MTN staff as \"MTN Cloud\" and no internal approval steps",
       "ok": true,
-      "detail": "[\"Ifeoma Nnaji | Ifeoma Nnaji offered a solution for MTC-1\",\"MTN Cloud | Spend limit changed from ₦1,000,000 to ₦2,000,000\",\"Bisi Coker | Created the user amaka.obi as Viewer\",\"Bisi Coker | Added Priya Nwosu as Finance\"]"
+      "detail": "[\"MTN Cloud | Suspended the account\",\"MTN Cloud | Issued a credit of ₦5 against INV-1\",\"Ifeoma Nnaji | Ifeoma Nnaji offered a solution for MTC-1\",\"MTN Cloud | Spend limit changed from ₦1,000,000 to ₦2,000,000\"]"
     },
     {
       "id": "E-12",
