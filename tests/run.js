@@ -424,6 +424,12 @@ T('E-22', 'Company sign-in: the work email is required once connected, unique, e
   const now = A.signInSso('ogun-agro', 'no.mail@ogunagro.ng');
   return pass(before.ok && listed === 1 && missing.field === 'contact' && taken.field === 'contact' && !clash.ok && !blank.ok && /not been added/.test(unknown.error) && set.ok && left === 0 && now.ok, { missing: missing.error, taken: taken.error, blank: blank.error, now: now.error });
 });
+T('E-23', 'An individual account gets service notices as its own contact, and product news only with consent', () => {
+  const w = CW(), M = w.MTN, C = w.Comms; const ind = Object.values(M.state().accounts).find((x) => x.type === 'individual' && x.tenant && x.status === 'active');
+  const msg = (type) => ({ type, aud: { scope: 'list', ids: [ind.id], roles: C.TYPES[type].roles }, rgs: ['LOS1'], svcs: [] });
+  const gets = ['incident', 'maint', 'billing', 'security'].map((k) => C.audience(msg(k)).people.length), promo = C.audience(msg('launch')).people.length;
+  return pass(C.tenant(ind.id) && gets.every((n) => n === 1) && promo === 0, { gets, promo });
+});
 T('E-12', 'Old data moves into the new model: roots, IAM users and Tenant IDs', () => {
   H.load(fs.readFileSync(__dirname + '/fixtures/v7-email-model.json', 'utf8'));
   const w = CW(), S = w.MTN.state(), A = w.MTN.A, o = Object.values(S.accounts).find((a) => a.ownerEmail === 'bisi.coker@ogunagro.ng');
