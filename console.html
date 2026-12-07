@@ -275,6 +275,7 @@ function render() {
   if (!MTN.A.ready()) { location.href = 'index.html'; return; }
   if (MTN.locked(a)) { $('#top').innerHTML = topbar(a); $('#nav').innerHTML = ''; $('#page').innerHTML = Acc.banner() + Acc.locked(a); return; }
   if (route() === 'messages') { location.replace('#/notices/email'); return; }
+  if (route() === 'support' && parts()[1] === 'notes') { location.replace('#/notices/email'); return; }
   if (route() === 'budget') { location.replace('#/billing/budget'); return; }
   if (route() === 'account') { location.replace('#/identity/' + (parts()[1] === 'people' ? 'users' : parts()[1] || '')); return; }
   const r = route();

@@ -102,17 +102,12 @@
   }
 
   // A link such as #/support/new?kind=onboarding&subject=... opens the form pre-filled, so other pages and demos can send people here.
-  const tabs = (v) => `<div class="tabs" role="tablist">${[['home', 'Overview', '#/support'], ['list', 'Your requests', '#/support/list'], ['notes', 'Notifications', '#/support/notes']].map(([k, l, h]) => `<a role="tab" href="${h}" aria-selected="${v === k}">${l}</a>`).join('')}</div>`;
-  function notes(a) {
-    const me = sess(), list1 = MTN.state().outbox.filter((m) => m.cta && /#\/support\/t\//.test(m.cta.href) && (m.to === me || MTN.visible(m)));
-    return head('Support', 'Everything we sent you about your requests.') + tabs('notes') + `<section class="card">${list1.length ? list1.slice(0, 40).map((m) => `<div class="msgcard card-b" style="border-bottom:1px solid var(--line)"><div class="row small faint">${ic(m.ch === 'sms' ? 'phone' : 'mail', 'ic-s')}<span>${m.ch === 'sms' ? 'Text message' : 'Email'} to ${esc(m.to)}</span><span class="sp"></span><span>${fmtRel(m.at)}</span></div><b>${esc(m.subject)}</b><div class="small muted" style="white-space:pre-wrap">${esc(m.body)}</div>${m.cta ? `<a class="small" href="${esc(m.cta.href)}">${esc(m.cta.label)}</a>` : ''}</div>`).join('') : `<div class="empty">${ic('mail')}<b>Nothing yet</b>Emails and texts about your requests appear here.</div>`}</section>`;
-  }
+  const tabs = (v) => `<div class="tabs" role="tablist">${[['home', 'Overview', '#/support'], ['list', 'Your requests', '#/support/list']].map(([k, l, h]) => `<a role="tab" href="${h}" aria-selected="${v === k}">${l}</a>`).join('')}</div>`;
   function render(a, parts) {
     Sp.ensure(); const raw = String(parts[1] || 'home').split('?'), v = raw[0];
     if (raw[1]) { const p = new URLSearchParams(raw[1]); ui.prefill = { kind: p.get('kind') || '', category: p.get('category') || '', subject: p.get('subject') || '', desc: p.get('desc') || '' }; history.replaceState(null, '', '#/support/new'); }
     if (v === 'new') return newForm(a);
     if (v === 'list') return list(a);
-    if (v === 'notes') return notes(a);
     if (v === 't') return ticket(a, parts[2]);
     return overview(a);
   }
