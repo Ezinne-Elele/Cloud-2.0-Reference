@@ -1,4 +1,4 @@
-/* Identity Center of the portal: users, roles, sign-in and security, and activity.
+/* Identity Center of the portal (users, roles, sign-in and security) and the activity log.
    A tenant owns its identities: one account owner and any number of team members, each with one role. A role that includes the
    cloud console is also a role in Morpheus. Console 2 creates it there, and roles the cloud team adds in
    Morpheus are read back. Rules live in core.js; this file only draws screens and calls them. */
@@ -7,7 +7,7 @@
   const { $, $$, esc, ic, A, fmtRel, fmtDT } = MTN;
   const ui = { };
 
-  const TABS = (a) => [['overview', 'Overview'], ['users', 'Users'], ['roles', 'Roles'], ['security', 'Sign-in and security'], MTN.can('people.manage', a) && ['activity', 'Activity']].filter(Boolean);
+  const TABS = (a) => [['overview', 'Overview'], ['users', 'Users'], ['roles', 'Roles'], ['security', 'Sign-in and security']];
   const sess = () => MTN.state().session;
   const manage = (a) => MTN.can('people.manage', a);
   const where = (r) => (!MTN.hasConsole(r) ? 'Console 2 only' : r.morpheus.source === 'morpheus' ? 'Started in Morpheus' : 'Console 2 and Morpheus');
@@ -157,16 +157,62 @@
       <section class="card"><div class="card-h"><div><h3>Company sign-in</h3><p class="small muted" style="margin-top:2px">Let users sign in with the login their company already has.</p></div>${s.directory ? '<span class="pill p-ok">Connected</span>' : ''}</div><div class="card-b">${s.directory ? `<p style="margin-bottom:12px">Connected to <b>${esc(s.directory)}</b>. People sign in there first and MTN Cloud passes that on, so the cloud console never needs to know about it.</p><button class="btn btn-sm" data-act="dir-off">Disconnect</button>` : `<p class="muted small" style="margin-bottom:12px">Connect Microsoft Entra, Okta or Google Workspace. People still sign in once, and they are added and removed here, not twice.</p><button class="btn btn-sm" data-act="dir-on">Connect a company directory</button>`}</div></section>` : ''}</div>`;
   }
 
-  /* ---------- activity ---------- */
-  function activity(a) {
-    const list = MTN.state().audit.filter((x) => x.acct === a.id).slice(0, 60);
-    return `<section class="card"><div class="card-h"><div><h3>Activity</h3><p class="small muted" style="margin-top:2px">Who did what and when. Users created, role changes, password resets, removals and sign-ins are all kept for audits.</p></div></div>${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${list.map((x) => `<tr><td class="small" style="white-space:nowrap">${fmtDT(x.at)}</td><td>${esc(x.actor)}</td><td>${esc(x.text)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${ic('list')}<b>Nothing yet</b>Changes to people and roles appear here.</div>`}</section>`;
+  /* ---------- activity log: everything done in this tenant ---------- */
+  const AREAS = [['signin', 'Sign-in'], ['users', 'Users and roles'], ['billing', 'Billing'], ['servers', 'Servers'], ['support', 'Support'], ['other', 'Other']];
+  // The action code decides when there is one; older entries only have their wording.
+  const areaOf = (x) => {
+    const c = x.action || '', t = x.text || '';
+    if (/^(signin|signout|mfa)/.test(c) || /^(signed|failed|sign-in)/i.test(t) || /second step|recovery code|own password/i.test(t)) return 'signin';
+    if (/^ticket/.test(c) || /MTC-\d/.test(t)) return 'support';
+    if (/^instance/.test(c) || /^(deployed|deleted [a-z0-9-]+$)|morpheus|cloud console/i.test(t)) return 'servers';
+    if (/^(billing|invoice|budget|credit)/.test(c) || /invoic|card|wallet|budget|spend limit|payment|\bINV-|₦/i.test(t)) return 'billing';
+    if (/^(member|person|role)/.test(c) || /\buser\b|\brole\b|password|work email|owner|invit|removed|^added .+ as /i.test(t)) return 'users';
+    return 'other';
+  };
+  const filter = { who: '', area: '', from: '', to: '' };
+  // What a customer may see. MTN's internal approval steps are left out (the outcome is its own entry),
+  // and MTN staff appear as "MTN Cloud", except on support requests, where the customer already knows their engineer.
+  const INTERNAL = ['budget.request_first_approval', 'budget.request_approved', 'budget.change_requested', 'budget.change_declined', 'budget.requested'];
+  const forCustomer = (a) => {
+    const own = new Set([a.name, ...a.members.map((m) => MTN.nameOf(m.email, m))]);
+    return MTN.state().audit.filter((x) => x.acct === a.id && !INTERNAL.includes(x.action) && !/waiting for Finance/.test(x.text)).map((x) => {
+      const theirs = x.realm === 'customer' || x.action === 'ticket' || /^signin/.test(x.action || '') || (x.realm !== 'staff' && own.has(x.actor));
+      // a limit change carries MTN's internal reason and approver, so only the figures are shown
+      const text = x.action === 'budget.changed' ? `Spend limit changed from ${MTN.naira(x.before)} to ${MTN.naira(x.after)}` : x.text;
+      return Object.assign({}, x, { actor: theirs ? x.actor : 'MTN Cloud', text });
+    });
+  };
+  const logRows = (a) => forCustomer(a).sort((x, y) => y.at - x.at);
+  const filtered = (a) => logRows(a).filter((x) => (!filter.who || x.actor === filter.who) && (!filter.area || areaOf(x) === filter.area)
+    && (!filter.from || x.at >= new Date(filter.from + 'T00:00').getTime()) && (!filter.to || x.at <= new Date(filter.to + 'T23:59:59').getTime()));
+  const areaName = (x) => AREAS.find((q) => q[0] === areaOf(x))[1];
+  // A cell that starts like a formula is quoted off, so a user's name cannot run in a spreadsheet.
+  const cell = (v) => { const t = String(v); return '"' + (/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""') + '"'; };
+  const csv = (a) => [['When', 'Who', 'Area', 'What'], ...filtered(a).map((x) => [new Date(x.at).toISOString(), x.actor, areaName(x), x.text])].map((r) => r.map(cell).join(',')).join('\n');
+  function download(a) {
+    const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(['﻿' + csv(a)], { type: 'text/csv' })); link.download = `activity-${a.alias || a.tid}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link); link.click(); setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 500);
   }
+  function activityPage(a) {
+    const top = (body) => `<div class="page-h"><div><h1>Activity log</h1><p>Who did what in ${esc(MTN.tname(a))}, and when.</p></div></div>${body}`;
+    if (!MTN.can('people.manage', a)) return top(`<section class="card"><div class="empty">${ic('lock')}<b>The activity log is not part of your role</b>Ask the account owner or an Administrator.</div></section>`);
+    const all = logRows(a), list = filtered(a), people = [...new Set(all.map((x) => x.actor))].sort(), opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+    const field = (k, label, control) => `<div class="field" style="margin:0"><label class="label" for="log-${k}">${label}</label>${control}</div>`;
+    return top(`<section class="card"><div class="card-b row wrap" style="align-items:flex-end;gap:12px">
+      ${field('who', 'Person', `<select class="sel" id="log-who" data-log="who">${opt('', 'Everyone', filter.who)}${people.map((p) => opt(p, p, filter.who)).join('')}</select>`)}
+      ${field('area', 'Area', `<select class="sel" id="log-area" data-log="area">${opt('', 'All areas', filter.area)}${AREAS.map(([k, l]) => opt(k, l, filter.area)).join('')}</select>`)}
+      ${field('from', 'From', `<input class="inp" type="date" id="log-from" data-log="from" value="${filter.from}">`)}
+      ${field('to', 'To', `<input class="inp" type="date" id="log-to" data-log="to" value="${filter.to}">`)}
+      <span class="sp"></span><button class="btn btn-sm" data-act="log-csv" ${list.length ? '' : 'disabled'}>Download CSV</button></div>
+      ${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What</th></tr></thead><tbody>${list.slice(0, 100).map((x) => `<tr><td class="small nw">${fmtDT(x.at)}</td><td>${esc(x.actor)}</td><td class="small">${areaName(x)}</td><td>${esc(x.text)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${ic('list')}<b>Nothing to show</b>${all.length ? 'No activity matches these filters.' : 'Actions in this account appear here.'}</div>`}
+      <div class="card-f"><span class="small muted" style="margin-right:auto">${list.length > 100 ? `Showing the newest 100 of ${list.length}. The download has all of them.` : `${list.length} ${list.length === 1 ? 'entry' : 'entries'}`}</span></div></section>`);
+  }
+  document.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.log; if (!k) return; filter[k] = e.target.value; MTN.render(); const el = $('#log-' + k); if (el) el.focus(); });
 
   /* ---------- page, banner, switcher ---------- */
   function render(a, sub) {
     const tabs = TABS(a), t = tabs.some((x) => x[0] === sub) ? sub : 'overview';
-    return head('Your sign-in, the users in this tenant, and what each of them may do.') + `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<a role="tab" href="#/identity/${k}" aria-selected="${t === k}">${l}</a>`).join('')}</div>` + { overview, users, roles, security, activity }[t](a);
+    return head('Your sign-in, the users in this tenant, and what each of them may do.') + `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<a role="tab" href="#/identity/${k}" aria-selected="${t === k}">${l}</a>`).join('')}</div>` + { overview, users, roles, security }[t](a);
   }
   // Nothing is shown above the pages any more: a sign-in is only complete once the email is confirmed and the second step is set up.
   function banner() { return ''; }
@@ -216,6 +262,7 @@
       case 'transfer-cancel': A.cancelTransfer(a); MTN.toast('Transfer cancelled', '', 'check'); return true;
       case 'close-account': closeModal(a); return true;
       case 'company-login': A.signOut(); location.href = 'index.html'; return true;
+      case 'log-csv': download(a); return true;
       case 'create-user': createUserModal(a); return true;
       case 'user-email': { const m = a.members.find((x) => x.email === el.dataset.email); if (!m) return true;
         MTN.modal('Work email', `<div class="field"><label class="label" for="wemail">Work email for ${esc(MTN.nameOf(m.email, m))}</label><input class="inp" id="wemail" name="contact" type="email" value="${esc(m.contact || '')}" autocomplete="off"><div class="hint">Company sign-in finds them by this email. Notices go here too.</div><div class="err" id="we-err"></div></div>`,
@@ -263,5 +310,5 @@
   });
   document.addEventListener('click', (e) => { const m = $('#tenant-menu'); if (m && !m.hidden && !e.target.closest('.menu-wrap')) m.hidden = true; });
 
-  window.Acc = { render, act, banner, switcher, noTenant, chooser, locked, tabs: TABS };
+  window.Acc = { render, forCustomer, activityPage, areaOf, csv, act, banner, switcher, noTenant, chooser, locked, tabs: TABS };
 })();

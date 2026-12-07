@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-07T17:28:59.474Z",
-  "passed": 70,
-  "total": 70,
+  "at": "2026-12-07T18:07:34.717Z",
+  "passed": 73,
+  "total": 73,
   "results": [
     {
       "id": "A-01",
@@ -115,7 +115,7 @@
       "id": "A-17",
       "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
       "ok": true,
-      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 18:43.\",\"mfa\":true}"
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 19:22.\",\"mfa\":true}"
     },
     {
       "id": "A-18",
@@ -145,7 +145,7 @@
       "id": "A-22",
       "name": "Packages are not re-created on reload; a saved change persists",
       "ok": true,
-      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftfkh\"]"
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftbzp\"]"
     },
     {
       "id": "B-01",
@@ -404,6 +404,24 @@
       "name": "An individual account gets service notices as its own contact, and product news only with consent",
       "ok": true,
       "detail": "{\"gets\":[1,1,1,1],\"promo\":0}"
+    },
+    {
+      "id": "E-24",
+      "name": "The activity log records server deletion, failed sign-ins, sign-out and contact changes",
+      "ok": true,
+      "detail": "{\"v\":true,\"bad\":\"funmi.adeyemi\"}"
+    },
+    {
+      "id": "E-25",
+      "name": "Sample support history is not recorded under the signed-in customer",
+      "ok": true,
+      "detail": "[[\"Segun Adeola\",\"Segun Adeola offered a solution for MTC-26-004202\"],[\"Ifeoma Nnaji\",\"Ifeoma Nnaji offered a solution for MTC-26-004201\"]]"
+    },
+    {
+      "id": "E-26",
+      "name": "Customers see MTN staff as \"MTN Cloud\" and no internal approval steps",
+      "ok": true,
+      "detail": "[\"Ifeoma Nnaji | Ifeoma Nnaji offered a solution for MTC-1\",\"MTN Cloud | Spend limit changed from ₦1,000,000 to ₦2,000,000\",\"Bisi Coker | Created the user amaka.obi as Viewer\",\"Bisi Coker | Added Priya Nwosu as Finance\"]"
     },
     {
       "id": "E-12",

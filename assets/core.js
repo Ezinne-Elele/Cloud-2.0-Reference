@@ -521,10 +521,12 @@
   const recoveryNew = () => Array.from({ length: 8 }, () => [rnd(5, 'abcdefghjkmnpqrstuvwxyz23456789'), rnd(5, 'abcdefghjkmnpqrstuvwxyz23456789'), rnd(5, 'abcdefghjkmnpqrstuvwxyz23456789')].join('-')) // about 74 bits each;
   // A simulated authenticator code: six digits that change every 30 seconds and depend on the secret. A real one is TOTP (RFC 6238).
   const totpCode = (secret, t) => { let h = 2166136261; const s = secret + ':' + Math.floor(t / 30000); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return String(h % 1000000).padStart(6, '0'); };
+  // Nobody is signed in when a sign-in fails (or someone else is, in the same browser), so the entry names the account that was tried.
+  const failedSignIn = (u, why) => audit(label(u.pid), `Failed sign-in: ${why}`, S.accounts[u.tenantId] || null, Date.now(), { action: 'signin.failed', target: u.pid, system: true });
   // Checks a password and the lock. On success the sign-in moves to its next step (confirm, change, enrol, second step or done).
   function checkPassword(u, pw, field, method) {
     if (!u.pw || u.pw !== hash(String(pw))) {
-      save(); return { ok: false, field: 'pw', error: field === 'email' ? 'The email or password is not right.' : 'The Tenant ID, user name or password is not right.' };
+      failedSignIn(u, 'wrong password'); save(); return { ok: false, field: 'pw', error: field === 'email' ? 'The email or password is not right.' : 'The Tenant ID, user name or password is not right.' };
     }
     u.fails = 0; u.lockUntil = 0; return A.advance(u, method);
   }
@@ -616,6 +618,7 @@
       if (!a || !a.security.directory) return { ok: false, field: 'tenant', error: 'This tenant has not connected a company sign-in.' };
       if (!em) return { ok: false, field: 'email', error: 'Enter your work email.' };
       const m = a.members.find((x) => x.status === 'active' && x.contact === em && x.email.includes('/'));
+      if (!m) { audit(em, 'Failed company sign-in: this work email has not been added', a, Date.now(), { action: 'signin.failed', system: true }); save(); }
       if (!m) return { ok: false, field: 'email', error: 'You have not been added yet. Ask your account owner or an administrator to add you.' };
       const u = S.users[m.email]; u.mustChange = false; return A.advance(u, 'sso');
     },
@@ -630,7 +633,7 @@
         if (i >= 0) { u.recovery.splice(i, 1); ok = true; how = 'recovery code'; }
       } else { ok = u.mfa.some((d) => d.type === 'totp' && [0, -1, 1].some((k) => totpCode(d.secret, Date.now() + k * 30000) === digits(input && input.code))); how = 'authenticator code'; }
       if (!ok) {
-        u.fails = (u.fails || 0) + 1;
+        u.fails = (u.fails || 0) + 1; failedSignIn(u, 'wrong second step');
         if (u.fails >= LIMITS.pwFails) { u.lockUntil = Date.now() + LIMITS.pwLockMin * 60000; u.fails = 0; S.pending = null; audit('System', `Sign-in locked for ${label(u.pid)} after ${LIMITS.pwFails} wrong second steps`, null, Date.now(), { action: 'signin.locked', target: u.pid }); save(); return { ok: false, locked: true, error: `Too many wrong codes. Sign-in is locked until ${fmtDT(u.lockUntil)}.` }; }
         save(); return { ok: false, field: 'code', error: input && input.passkey ? 'No passkey is set up for this user.' : input && input.recovery ? 'That recovery code is not right, or was used already.' : 'That code is not right.' };
       }
@@ -713,7 +716,7 @@
       S.pending = null; A.enter(u.pid, p.method); audit(label(u.pid), 'Signed in after setting up a second step', me(), Date.now(), { action: 'signin' }); commit(); return { ok: true };
     },
     // Signing out of Console 2 also ends the Morpheus session (to confirm with the Morpheus team).
-    signOut() { S.session = null; S.active = null; S.method = ''; S.pending = null; S.pick = false; commit(); },
+    signOut() { if (S.session && S.users[S.session]) audit(label(S.session), 'Signed out', me(), Date.now(), { action: 'signout' }); S.session = null; S.active = null; S.method = ''; S.pending = null; S.pick = false; commit(); },
     // How the person signed in is remembered (password or sso), because a tenant can require company sign-in.
     enter(pid, method = 'demo') {
       S.session = pid; S.method = method; const ts = tenantsOf(pid), a = ts[0] || null;
@@ -1117,9 +1120,12 @@
       const cost = vmCost(v.size, v.disk), projected = spend(a) + cost;
       if (projected > a.tenant.budget) return { ok: false, blocked: true, projected, budget: a.tenant.budget, cost };
       a.tenant.vms.push({ id: uid('i-'), name, image: v.image, size: v.size, disk: v.disk, cost, state: 'running', at: Date.now() });
-      ev('instance.created', a, { name, cost }); audit(a.name, `Deployed ${name}`, a); const alerts = checkAlerts(a); commit(); return { ok: true, alerts };
+      ev('instance.created', a, { name, cost }); audit(a.name, `Deployed ${name}`, a, Date.now(), { action: 'instance.created', target: name }); const alerts = checkAlerts(a); commit(); return { ok: true, alerts };
     },
-    removeVm(a, id) { a.tenant.vms = a.tenant.vms.filter((x) => x.id !== id); checkAlerts(a); commit(); },
+    removeVm(a, id) {
+      const v = a.tenant.vms.find((x) => x.id === id); if (!v) return;
+      a.tenant.vms = a.tenant.vms.filter((x) => x !== v); ev('instance.deleted', a, { name: v.name }); audit(a.name, `Deleted ${v.name}`, a, Date.now(), { action: 'instance.deleted', target: v.name }); checkAlerts(a); commit();
+    },
     // Month-end billing: turn this month's usage into an invoice, then settle it. Cards pay from the wallet first and the card covers the rest.
     // Month-end bills the period that has closed: last month. In the demo, with the demo shortcuts on, finance can also
     // close the current month early to show an invoice being made. One invoice per tenant and month, whoever runs it.

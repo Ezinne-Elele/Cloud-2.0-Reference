@@ -430,6 +430,28 @@ T('E-23', 'An individual account gets service notices as its own contact, and pr
   const gets = ['incident', 'maint', 'billing', 'security'].map((k) => C.audience(msg(k)).people.length), promo = C.audience(msg('launch')).people.length;
   return pass(C.tenant(ind.id) && gets.every((n) => n === 1) && promo === 0, { gets, promo });
 });
+T('E-24', 'The activity log records server deletion, failed sign-ins, sign-out and contact changes', () => {
+  const w = CW(), M = w.MTN, A = M.A; const o = cust(w, 'bisi.coker@ogunagro.ng'), mine = () => M.state().audit.filter((x) => x.acct === o.id);
+  A.deploy(o, { name: 'log-test', image: M.IMAGES[0], size: 'small', disk: 40 }); const v = o.tenant.vms.find((x) => x.name === 'log-test'); if (v) A.removeVm(o, v.id);
+  w.Comms.A.setPref(o, { contacts: [] }); A.signOut(); const out = mine().find((x) => x.action === 'signout');
+  A.signInIam('ogun-agro', 'funmi.adeyemi', 'wrong-Pass-1'); const bad = mine().find((x) => x.action === 'signin.failed');
+  const has = (k) => mine().some((x) => x.action === k);
+  return pass(!!v && has('instance.deleted') && has('comms.contacts') && out && bad && bad.actorId === 'system' && /funmi/.test(bad.actor), { v: !!v, bad: bad && bad.actor });
+});
+T('E-25', 'Sample support history is not recorded under the signed-in customer', () => {
+  const w = CW(), M = w.MTN; const o = cust(w, 'bisi.coker@ogunagro.ng'); w.Sup.ensure();
+  const t = M.state().audit.filter((x) => x.acct === o.id && /offered a solution/.test(x.text));
+  return pass(t.length && t.every((x) => x.text.startsWith(x.actor) && x.at < Date.now() - 3600000), t.map((x) => [x.actor, x.text]));
+});
+T('E-26', 'Customers see MTN staff as "MTN Cloud" and no internal approval steps', () => {
+  const w = W(['core.js', 'support.js', 'comms.js', 'accounts.js']), M = w.MTN; const o = Object.values(M.state().accounts).find((x) => x.ownerEmail === 'bisi.coker@ogunagro.ng');
+  const add = (actor, text, action, extra) => M.state().audit.unshift(Object.assign({ id: 'x' + action, at: Date.now(), realm: 'staff', actor, action, text, acct: o.id }, extra));
+  add('Ngozi Adebayo', 'Gave the first approval for a spend limit of 1. A second person must approve', 'budget.request_first_approval');
+  add('Ngozi Adebayo', 'Internal reason (approved by Dayo Cole): 1 to 2', 'budget.changed', { before: 1000000, after: 2000000 });
+  add('Ifeoma Nnaji', 'Ifeoma Nnaji offered a solution for MTC-1', 'ticket');
+  const rows = w.Acc.forCustomer(o), all = rows.map((x) => x.actor + ' | ' + x.text).join('\n');
+  return pass(!/first approval|Internal reason|Dayo|Ngozi Adebayo/.test(all) && /MTN Cloud \| Spend limit changed/.test(all) && /Ifeoma Nnaji \| Ifeoma/.test(all), rows.slice(0, 4).map((x) => x.actor + ' | ' + x.text));
+});
 T('E-12', 'Old data moves into the new model: roots, IAM users and Tenant IDs', () => {
   H.load(fs.readFileSync(__dirname + '/fixtures/v7-email-model.json', 'utf8'));
   const w = CW(), S = w.MTN.state(), A = w.MTN.A, o = Object.values(S.accounts).find((a) => a.ownerEmail === 'bisi.coker@ogunagro.ng');

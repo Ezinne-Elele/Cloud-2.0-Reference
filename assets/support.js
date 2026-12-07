@@ -109,7 +109,7 @@
     if (sms && ['P1', 'P2'].includes(t.priority) && prefs(t.requester).sms) { const ph = (a && (a.billing.alertPhone || a.phone.number)) || ''; if (ph) S().outbox.unshift({ id: uid('m'), at: Date.now(), ch: 'sms', to: ph, subject, body: `MTN Cloud: ${sms}`, cta: null, read: false }); }
     if (S().outbox.length > 300) S().outbox.length = 300;
   }
-  function audit(t, text, actor) { M.audit(actor, text, M.acct(t.acct), Date.now(), { app: 'desk', action: 'ticket', target: t.id }); }
+  function audit(t, text, actor) { M.audit(actor, text, M.acct(t.acct), now(), { app: 'desk', action: 'ticket', target: t.id, system: SEEDING }); }
 
   /* ---------------- clocks ---------------- */
   /* ---------------- policy, calendars and clocks ----------------

@@ -86,7 +86,7 @@ function nav(a) {
     sec('Money', (MTN.can('billing.view', a) ? item('billing', 'Billing and cost', 'card') : '')) +
     sec('Communication', item('notices', 'Notifications', 'bell', fresh(a) ? `<span class="pill p-wa">${fresh(a)}</span>` : '')) +
     sec('Help', (Hd.show(a) ? item('support', 'Support', 'life', Hd.navExtra(a)) : '')) +
-    sec('Administration', item('identity', 'Identity Center', 'users'));
+    sec('Administration', item('identity', 'Identity Center', 'users') + (MTN.can('people.manage', a) ? item('activity', 'Activity log', 'list') : ''));
 }
 function head(t, p, right = '') { return `<div class="page-h"><div><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div>${right}</div>`; }
 const vstate = (a) => a.verification.state;
@@ -235,7 +235,7 @@ function waiting(a) {
 function overview(a) {
   const t = a.tenant, bv = MTN.can('billing.view', a), cons = MTN.can('console.open', a), role = MTN.roleOf(a), used = MTN.spend(a), pct = Math.min(100, Math.round((used / t.budget) * 100));
   const feed = !bv ? [] : [
-    ...MTN.state().audit.filter((x) => x.acct === a.id),
+    ...Acc.forCustomer(a),
     ...a.billing.invoices.map((i) => ({ at: i.issued, actor: 'Billing', text: `Issued invoice ${i.id} for ${naira(i.total)}` })),
     ...a.billing.payments.filter((p) => p.status === 'Succeeded' && p.kind !== 'card_check').map((p) => ({ at: p.at, actor: p.method, text: p.kind === 'topup' ? `Added ${naira(p.amount)} to the wallet` : p.kind === 'credit' ? `Service credit of ${naira(p.amount)}` : `Paid ${naira(p.amount)} towards ${p.invoice}` })),
   ].sort((x, y) => y.at - x.at).slice(0, 6);
@@ -276,11 +276,12 @@ function render() {
   if (MTN.locked(a)) { $('#top').innerHTML = topbar(a); $('#nav').innerHTML = ''; $('#page').innerHTML = Acc.banner() + Acc.locked(a); return; }
   if (route() === 'messages') { location.replace('#/notices/email'); return; }
   if (route() === 'support' && parts()[1] === 'notes') { location.replace('#/notices/email'); return; }
+  if (route() === 'identity' && parts()[1] === 'activity') { location.replace('#/activity'); return; }
   if (route() === 'budget') { location.replace('#/billing/budget'); return; }
   if (route() === 'account') { location.replace('#/identity/' + (parts()[1] === 'people' ? 'users' : parts()[1] || '')); return; }
   const r = route();
   const noBilling = () => head('Billing and cost', '') + `<section class="card"><div class="empty">${ic('lock')}<b>Billing is not part of your role</b>Ask an Owner or Administrator if you need to see billing and cost.</div></section>`;
-  const v = { home: () => (a.status === 'active' ? overview(a) : MTN.isOwner(a) ? journey(a) : waiting(a)), billing: () => (MTN.can('billing.view', a) ? Bill.render(a, parts()[1]) : noBilling()), support: () => Hd.render(a, parts()), onboarding: () => Onb.render(a, parts()), notices: () => notifications(a), identity: () => Acc.render(a, parts()[1]) }[r] || (() => (MTN.isOwner(a) ? journey(a) : waiting(a)));
+  const v = { home: () => (a.status === 'active' ? overview(a) : MTN.isOwner(a) ? journey(a) : waiting(a)), billing: () => (MTN.can('billing.view', a) ? Bill.render(a, parts()[1]) : noBilling()), support: () => Hd.render(a, parts()), onboarding: () => Onb.render(a, parts()), notices: () => notifications(a), identity: () => Acc.render(a, parts()[1]), activity: () => Acc.activityPage(a) }[r] || (() => (MTN.isOwner(a) ? journey(a) : waiting(a)));
   const page = Acc.banner() + Comms.banners(a) + v();
   // mark as read after the list is built (it still shows "New") and before the counts are drawn
   if (emailOpen(a)) { MTN.state().outbox.forEach((m) => { if (MTN.visible(m)) m.read = true; }); MTN.save(); }

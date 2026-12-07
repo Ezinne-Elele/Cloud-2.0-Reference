@@ -48,7 +48,7 @@
   const log = (e, text, by, kind) => { e.timeline.unshift({ at: Date.now(), text, who: by || 'MTN Cloud', kind: kind || '' }); };
   const say = (a, subject, body) => { if (!SEED.on) M.send(a, { subject, body, ref: a.onb ? a.onb.id : '' }); };
   const txt = (a, body) => { if (SEED.on) return; const e = eng(a), to = (e && e.contact.phone) || (a.phone && a.phone.number) || '+2348000000000'; M.state().outbox.unshift({ id: uid('m'), at: Date.now(), ch: 'sms', to, acct: a.id, cat: 'account', ref: e ? e.id : '', subject: 'MTN Cloud', body, cta: null, read: false }); };
-  const note = (a, text, by) => M.audit(by, text, a, Date.now(), { app: 'onboarding', action: 'engagement', target: a.onb ? a.onb.id : '' });
+  const note = (a, text, by) => M.audit(by, text, a, Date.now(), { app: 'onboarding', action: 'engagement', target: a.onb ? a.onb.id : '', system: SEED.on });
   // Staff on this page, from the staff session. The right is checked inside each staff function.
   const sCan = (p) => !!(window.Staff && window.Staff.can && window.Staff.can(p));
   const sMe = () => (window.Staff && window.Staff.me && window.Staff.me()) || null;
