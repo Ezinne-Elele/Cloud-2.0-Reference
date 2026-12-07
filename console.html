@@ -24,7 +24,11 @@
 .timeline .ic { margin-top: 2px; }
 details.demo { margin-top: 12px; font-size: 13.5px; color: var(--tx-2); } details.demo summary { cursor: pointer; font-weight: 600; }
 .qbtns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.msgcard + .msgcard { margin-top: 12px; }
+.msglist .mail + .mail { border-top: 1px solid var(--line); }
+.msglist summary { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; }
+.msglist .mail-s { flex: 1; min-width: 0; font-weight: 600; }
+.msglist .mail-b { padding: 0 20px 18px 48px; }
+@media (max-width: 560px) { .msglist summary { flex-wrap: wrap; row-gap: 2px; padding: 12px 16px; } .msglist .mail-s { flex-basis: calc(100% - 40px); } .msglist .mail-t { padding-left: 28px; } .msglist .mail-b { padding: 0 16px 16px 44px; } }
 @media (max-width: 980px) { .journey { grid-template-columns: 1fr; } }
 .payways { border: 0; padding: 0; margin: var(--s4) 0 0; } .panel-dark h2 { font-size: 16px; color: inherit; } .payways legend { padding: 0; margin-bottom: 8px; } .grid2[hidden], .field[hidden] { display: none; }
 </style>
@@ -55,13 +59,20 @@ const NO_WALLET = !FEATURES.wallet;
 MTN.setViewer(MTN.visible);
 
 /* ---------- shell ---------- */
+// The bell counts unread messages and notices still to acknowledge, and opens the tab that has something new.
+function bell(a, n) {
+  const label = `aria-label="Notifications${n ? ', ' + n + ' new' : ''}"`, body = `${ic('bell')}<span class="badge" ${n ? '' : 'hidden'}>${n}</span>`;
+  if (MTN.locked(a)) return `<button class="iconbtn" data-act="open-messages" ${label}>${body}</button>`;
+  return `<a class="iconbtn" href="#/notices${MTN.unreadCount() ? '/email' : ''}" ${label}>${body}</a>`;
+}
+const fresh = (a) => MTN.unreadCount() + (Comms.nav(a) ? Comms.waiting(a) : 0);
 function topbar(a) {
-  const n = MTN.unreadCount();
+  const n = fresh(a);
   const w = MTN.who();
   return `<a class="brand" href="#/home"><span class="brand-mark">MTN</span><span>Cloud <small>Portal</small></span></a>
   ${Acc.switcher(a)}
   <div class="top-r">
-    <button class="iconbtn" data-act="open-messages" aria-label="Messages${n ? ', ' + n + ' unread' : ''}">${ic('bell')}<span class="badge" ${n ? '' : 'hidden'}>${n}</span></button>
+    ${bell(a, n)}
     ${MTN.demoMenu()}
     <div class="menu-wrap"><button class="iconbtn" data-act="acct-toggle" aria-haspopup="menu" aria-label="${esc(MTN.initials(w.name || w.label))}, account menu"><span class="avatar">${esc(MTN.initials(w.name || w.label))}</span></button>
       <div class="menu" id="acct-menu" hidden><div class="m-h">${esc(w.label)}</div><a href="#/identity">${ic('users', 'ic-s')}Identity Center</a><hr><button data-act="signout">${ic('out', 'ic-s')}Sign out</button></div></div>
@@ -73,7 +84,7 @@ function nav(a) {
   return item('home', 'Home', 'home') +
     sec('Services', (Onb.nav(a) ? item('onboarding', 'Onboarding', 'rocket', Onb.badge(a)) : '')) +
     sec('Money', (MTN.can('billing.view', a) ? item('billing', 'Billing and cost', 'card') : '')) +
-    sec('Communication', item('messages', 'Messages', 'mail') + (Comms.nav(a) ? item('notices', 'Notices and status', 'bell', Comms.badge(a)) : '')) +
+    sec('Communication', item('notices', 'Notifications', 'bell', fresh(a) ? `<span class="pill p-wa">${fresh(a)}</span>` : '')) +
     sec('Help', (Hd.show(a) ? item('support', 'Support', 'life', Hd.navExtra(a)) : '')) +
     sec('Administration', item('identity', 'Identity Center', 'users'));
 }
@@ -242,11 +253,18 @@ function overview(a) {
     <section class="card"><div class="card-h"><h3>Recent activity</h3></div><div class="card-b">${feed.length ? `<ul class="feed">${feed.map((x) => `<li>${esc(x.text)}<div class="t">${fmtRel(x.at)} by ${esc(x.actor)}</div></li>`).join('')}</ul>` : '<p class="muted small">Nothing yet.</p>'}</div></section>` : ''}</div>`;
 }
 
-/* ---------- messages and account ---------- */
-function messagesPage() {
+/* ---------- notifications: notices, service status, email and SMS, contacts ---------- */
+const NOTIFY_P = 'Announcements from MTN Cloud, service status, and the emails and texts sent to you.';
+// One line per message; it opens when clicked, so one long email never fills the screen.
+function emailList() {
   const list = MTN.state().outbox.filter(MTN.visible);
-  return head('Messages', 'Everything we have emailed or texted you, in one place.') + (list.length ? list.map((m) => `<section class="card card-b msgcard"><div class="row small faint">${ic(m.ch === 'sms' ? 'phone' : 'mail', 'ic-s')}<span>${m.ch === 'sms' ? 'Text message' : 'Email'}</span><span class="sp"></span><span>${fmtDT(m.at)}</span></div><h3 style="margin:6px 0">${esc(m.subject)}</h3><div class="muted" style="white-space:pre-wrap">${esc(m.body)}</div>${m.cta ? `<div style="margin-top:12px"><a class="btn btn-sm btn-primary" href="${esc(m.cta.href)}" target="_blank" rel="noopener">${esc(m.cta.label)}</a></div>` : ''}</section>`).join('') : `<section class="card"><div class="empty">${ic('mail')}<b>No messages yet</b>Emails and texts about your account appear here.</div></section>`);
+  if (!list.length) return `<section class="card"><div class="empty">${ic('mail')}<b>Nothing sent yet</b>Emails and texts from MTN Cloud appear here.</div></section>`;
+  return `<section class="card msglist">${list.map((m) => `<details class="mail"><summary>${ic(m.ch === 'sms' ? 'phone' : 'mail', 'ic-s')}<span class="sr">${m.ch === 'sms' ? 'Text message' : 'Email'}: </span><span class="mail-s">${esc(m.subject)}</span>${m.read ? '' : '<span class="pill p-y no-dot">New</span>'}<span class="small muted mail-t">${fmtDT(m.at)}</span></summary><div class="mail-b"><div class="muted" style="white-space:pre-wrap">${esc(m.body)}</div>${m.cta ? `<div style="margin-top:12px"><a class="btn btn-sm btn-primary" href="${esc(m.cta.href)}" target="_blank" rel="noopener">${esc(m.cta.label)}</a></div>` : ''}</div></details>`).join('')}</section>`;
 }
+function notifications(a) {
+  return Comms.nav(a) ? Comms.render(a, parts(), NOTIFY_P, emailList, MTN.unreadCount()) : head('Notifications', NOTIFY_P) + emailList();
+}
+const emailOpen = (a) => route() === 'notices' && (!Comms.nav(a) || parts()[1] === 'email');
 
 /* ---------- render ---------- */
 function render() {
@@ -256,15 +274,19 @@ function render() {
   if (!a) { if (!MTN.who()) { location.href = 'index.html'; return; } lite(Acc.noTenant()); return; }
   if (!MTN.A.ready()) { location.href = 'index.html'; return; }
   if (MTN.locked(a)) { $('#top').innerHTML = topbar(a); $('#nav').innerHTML = ''; $('#page').innerHTML = Acc.banner() + Acc.locked(a); return; }
+  if (route() === 'messages') { location.replace('#/notices/email'); return; }
   if (route() === 'budget') { location.replace('#/billing/budget'); return; }
   if (route() === 'account') { location.replace('#/identity/' + (parts()[1] === 'people' ? 'users' : parts()[1] || '')); return; }
   const r = route();
-  $('#top').innerHTML = topbar(a); $('#nav').innerHTML = nav(a);
   const noBilling = () => head('Billing and cost', '') + `<section class="card"><div class="empty">${ic('lock')}<b>Billing is not part of your role</b>Ask an Owner or Administrator if you need to see billing and cost.</div></section>`;
-  const v = { home: () => (a.status === 'active' ? overview(a) : MTN.isOwner(a) ? journey(a) : waiting(a)), billing: () => (MTN.can('billing.view', a) ? Bill.render(a, parts()[1]) : noBilling()), messages: messagesPage, support: () => Hd.render(a, parts()), onboarding: () => Onb.render(a, parts()), notices: () => Comms.render(a, parts()), identity: () => Acc.render(a, parts()[1]) }[r] || (() => (MTN.isOwner(a) ? journey(a) : waiting(a)));
-  $('#page').innerHTML = Acc.banner() + Comms.banners(a) + v();
+  const v = { home: () => (a.status === 'active' ? overview(a) : MTN.isOwner(a) ? journey(a) : waiting(a)), billing: () => (MTN.can('billing.view', a) ? Bill.render(a, parts()[1]) : noBilling()), support: () => Hd.render(a, parts()), onboarding: () => Onb.render(a, parts()), notices: () => notifications(a), identity: () => Acc.render(a, parts()[1]) }[r] || (() => (MTN.isOwner(a) ? journey(a) : waiting(a)));
+  const page = Acc.banner() + Comms.banners(a) + v();
+  // mark as read after the list is built (it still shows "New") and before the counts are drawn
+  if (emailOpen(a)) { MTN.state().outbox.forEach((m) => { if (MTN.visible(m)) m.read = true; }); MTN.save(); }
+  $('#top').innerHTML = topbar(a); $('#nav').innerHTML = nav(a);
+  $('#page').innerHTML = page;
   Hd.chatMount(a);
-  ui.last = a.status; if (r === 'messages') { MTN.state().outbox.forEach((m) => { if (MTN.visible(m)) m.read = true; }); MTN.save(); }
+  ui.last = a.status;
 }
 MTN.render = render;
 window.addEventListener('hashchange', () => { ui.step = null; render(); scrollTo(0, 0); });
@@ -319,7 +341,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('submit', (e) => {
   const f = e.target; if (!f.id) return; e.preventDefault(); const a = MTN.me(), fd = new FormData(f);
   if (f.id === 'f-type') { const r = A.setType(a, fd.get('name'), fd.get('type'), { company: fd.get('company'), role: fd.get('role') }); if (!r.ok) fail(f, r); else { ui.step = null; ui.docs = null; } }
-  else if (f.id === 'f-phone') { const r = A.sendOtp(a, fd.get('phone')); if (!r.ok) fail(f, r); else { MTN.toast('Code sent', `Text sent to ${r.number}. Open Messages to read it.`, 'phone'); setTimeout(() => { const o = $('#otp'); if (o) o.focus(); }, 30); } }
+  else if (f.id === 'f-phone') { const r = A.sendOtp(a, fd.get('phone')); if (!r.ok) fail(f, r); else { MTN.toast('Code sent', `Text sent to ${r.number}. Open the bell at the top to read it.`, 'phone'); setTimeout(() => { const o = $('#otp'); if (o) o.focus(); }, 30); } }
   else if (f.id === 'f-otp') { const r = A.verifyOtp(a, fd.get('otp')); if (!r.ok) { fail(f, { field: 'otp', error: r.error }); } else MTN.toast('Phone number confirmed', 'Next, add your billing details', 'check'); if (r.ok) ui.step = null; }
   else if (f.id === 'f-biz') { const r = A.submitBusiness(a, { company: fd.get('company'), rc: fd.get('rc'), tin: fd.get('tin'), address: fd.get('address'), size: fd.get('size'), role: fd.get('role'), spend: fd.get('spend'), docs: ui.docs || [] }); if (!r.ok) fail(f, r); else { ui.step = null; MTN.toast('Submitted for review', 'We will email you when it is done', 'mail'); } }
   else if (f.id === 'f-bill') {
