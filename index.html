@@ -82,7 +82,7 @@ let mfaTab = 'app';       // second step tab: app | passkey | recovery
 let enrolKind = null;     // second step set-up: null (choosing) | app | passkey
 let pkPrompt = null;      // passkey name while the (simulated) device prompt is open
 let codes = null;         // recovery codes, shown once
-const hashTid = (location.hash.match(/(?:t|iam)=([\w-]+)/) || [])[1] || '';
+const hashTid = (location.hash.match(/[#&](?:t|iam)=([\w-]+)/) || [])[1] || '';
 if (hashTid) mode = 'iam';
 
 let codesShown = false;
@@ -135,8 +135,9 @@ function renderSignin() {
          <div class="field"><label class="label" for="username">User name</label><input class="inp" id="username" name="username" autocomplete="username" required><div class="err" id="e-username"></div></div>`}
       <div class="field"><label class="label" for="pw">Password</label><input class="inp" id="pw" name="pw" type="password" autocomplete="current-password" required><div class="err" id="e-pw"></div></div>
       <button class="btn btn-primary btn-lg btn-block">Sign in</button>
+      ${root ? '' : '<button type="button" class="btn btn-lg btn-block" data-act="sso">Continue with company SSO</button>'}
     </form>
-    <div class="alt">${root ? `<button class="linkish" data-act="forgot">Forgot your password?</button><button class="linkish" data-act="accept">Accept an account transfer</button>` : `<button class="linkish" data-act="sso">Use company sign-in</button>`}<span class="muted small">${root ? '' : 'Forgot your password? Ask your administrator.'}</span></div>
+    <div class="alt">${root ? `<button class="linkish" data-act="forgot">Forgot your password?</button>` : ''}<span class="muted small">${root ? '' : 'Forgot your password? Ask your administrator.'}</span></div>
     <p class="fine">New to MTN Cloud? <button class="linkish" data-act="view" data-v="signup">Create a tenant</button></p>${demoBox()}`;
 }
 
@@ -243,7 +244,6 @@ MTN.act = (name, el) => {
   else if (name === 'forgot') forgotModal();
   else if (name === 'sso') ssoModal();
   else if (name === 'lost') lostModal();
-  else if (name === 'accept') acceptModal();
   else if (name === 'resend') { const p = pending(); A.sendConfirm(p.pid); render(); MTN.toast('We sent a new code', 'Check your email', 'mail'); }
   else if (name === 'enrol-pick') { enrolKind = v || null; render(); const f = $('#card').querySelector('#code, #pkname, .pick'); if (f) f.focus(); }
   else if (name === 'pk-cancel') { pkPrompt = null; render(); $('#pkname').focus(); }
@@ -274,10 +274,11 @@ document.addEventListener('submit', (e) => {
   else if (view === 'change') { if (fd.get('pw') !== fd.get('pw2')) { $('#e-pw2').textContent = 'The two passwords are not the same.'; return; } const r = A.changePassword(fd.get('pw')); if (!r.ok) return fail(r, 'pw'); go(r); }
 });
 
-function acceptModal() {
+// Reached only from the link in the transfer email: index.html#accept=<new owner's email>
+function acceptModal(email) {
   const open = MTN.demoOn() ? Object.values(MTN.state().accounts).filter((x) => x.transfer && !x.closed) : [];
   const f = (id, label, type, extra) => `<div class="field"><label class="label" for="a-${id}">${label}</label><input class="inp" id="a-${id}" name="${id}" type="${type}" ${extra || ''}><div class="err" id="a-e-${id}"></div></div>`;
-  MTN.modal('Accept an account transfer', `<div class="stack-s"><p class="muted small">Use the code we emailed you. Then choose your own password and set up a second step.</p>${f('email', 'Your email', 'email')}${f('code', 'Code from the email', 'text', 'inputmode="numeric" maxlength="6"')}${f('pw', 'New password', 'password', 'autocomplete="new-password"')}${open.map((x) => `<p class="small muted">Demo: ${esc(x.transfer.email)} has the code <code>${esc(x.transfer.code)}</code>.</p>`).join('')}</div>`,
+  MTN.modal('Accept an account transfer', `<div class="stack-s"><p class="muted small">Use the code we emailed you. Then choose your own password and set up a second step.</p>${f('email', 'Your email', 'email', `value="${esc(email)}"`)}${f('code', 'Code from the email', 'text', 'inputmode="numeric" maxlength="6"')}${f('pw', 'New password', 'password', 'autocomplete="new-password"')}${open.map((x) => `<p class="small muted">Demo: ${esc(x.transfer.email)} has the code <code>${esc(x.transfer.code)}</code>.</p>`).join('')}</div>`,
     { submitLabel: 'Accept ownership', onSubmit: (fd) => { const r = A.acceptTransfer(fd.get('email'), fd.get('code'), fd.get('pw')); if (!r.ok) { const el = document.getElementById('a-e-' + (r.field || 'code')); if (el) el.textContent = r.error; return false; } go(r); } });
 }
 
@@ -297,13 +298,15 @@ function lostModal() {
 
 // Company sign-in for a tenant that connected its directory. Simulated: the directory vouches for the work email.
 function ssoModal() {
-  MTN.modal('Company sign-in', `<div class="stack-s"><div class="note note-in small">${ic('info')}<span>Simulated for the demo. A real one opens your company login page.</span></div>
+  MTN.modal('Company SSO', `<div class="stack-s"><div class="note note-in small">${ic('info')}<span>Simulated for the demo. A real one opens your company login page.</span></div>
     <div class="field"><label class="label" for="st">Tenant ID or alias</label><input class="inp tid" id="st" name="tenant" value="${esc(($('#tenant') || {}).value || '')}"></div>
     <div class="field"><label class="label" for="se">Work email</label><input class="inp" id="se" name="email" type="email"></div><div class="err" id="serr"></div></div>`,
     { submitLabel: 'Continue', onSubmit: (fd) => { const r = A.signInSso(fd.get('tenant'), fd.get('email')); if (!r.ok) { $('#serr').textContent = r.error; return false; } go(r); } });
 }
 
 render();
+const invited = (location.hash.match(/[#&]accept=([^&]+)/) || [])[1];
+if (invited) { history.replaceState(null, '', location.pathname); acceptModal(decodeURIComponent(invited)); }
 </script>
 </body>
 </html>

@@ -11,13 +11,13 @@
   const sess = () => MTN.state().session;
   const manage = (a) => MTN.can('people.manage', a);
   const where = (r) => (!MTN.hasConsole(r) ? 'Console 2 only' : r.morpheus.source === 'morpheus' ? 'Started in Morpheus' : 'Console 2 and Morpheus');
-  const consoleCell = (r) => (MTN.hasConsole(r) ? `<div class="cc"><span class="pill p-ok">Yes</span><span class="small muted">${esc(r.morpheus.name)}${MTN.mLabel(r.morpheus) === 'Custom' ? ' (custom)' : ''}</span></div>` : '<span class="pill">Portal only</span>');
+  const consoleCell = (r) => (MTN.hasConsole(r) ? `<div>${esc(r.morpheus.name)}${MTN.mLabel(r.morpheus) === 'Custom' ? ' (custom)' : ''}</div>` : '<div class="muted">Portal only</div>');
   // The person's own user in Morpheus. It does not exist until they have accepted and opened the console once.
   const mUser = (a, m, r) => {
-    if (!MTN.hasConsole(r)) return a.mUsers[m.email] && a.mUsers[m.email].state === 'disabled' ? '<span class="pill p-er">Disabled</span>' : '<span class="faint">None</span>';
+    if (!MTN.hasConsole(r)) return a.mUsers[m.email] && a.mUsers[m.email].state === 'disabled' ? 'Console user disabled' : '';
     const u = a.mUsers[m.email];
-    if (u && u.state === 'created') return `<span class="pill p-ok">Created</span><div class="small muted" style="margin-top:4px">${fmtRel(u.at)}</div>`;
-    return `<span class="pill">Not created yet</span><div class="small muted" style="margin-top:4px">${m.status === 'invited' ? 'After they accept and open the console' : 'On their first console visit'}</div>`;
+    if (u && u.state === 'created') return `Created ${fmtRel(u.at)}`;
+    return m.status === 'invited' ? 'Created after they accept and open it' : 'Created on first visit';
   };
   const sorted = (a) => a.members.slice().sort((x, y) => (y.roleId === 'owner') - (x.roleId === 'owner') || (x.status === 'invited') - (y.status === 'invited') || MTN.nameOf(x.email, x).localeCompare(MTN.nameOf(y.email, y)));
 
@@ -29,7 +29,7 @@
     if (!MTN.isOwner(a)) return '';
     const t = a.transfer, biz = a.type === 'business';
     const transfer = !biz ? '<p class="small muted">An individual account belongs to you and cannot be transferred.</p>'
-      : t ? `<div class="note note-y small">${ic('clock')}<span><b>Waiting for ${esc(t.email)} to accept.</b> Nothing changes until they do.${MTN.demoOn() ? ` Demo code: <code>${esc(t.code)}</code>.` : ''}</span></div><div><button class="btn btn-sm" data-act="transfer-cancel">Cancel the transfer</button></div>`
+      : t ? `<div class="note note-y small">${ic('clock')}<span><b>Waiting for ${esc(t.email)} to accept.</b> Nothing changes until they do.${MTN.demoOn() ? ` Demo code: <code>${esc(t.code)}</code>.` : ''}</span></div><div class="row wrap"><button class="btn btn-sm" data-act="transfer-cancel">Cancel the transfer</button>${MTN.demoOn() ? `<a class="btn btn-sm btn-ghost" href="index.html#accept=${encodeURIComponent(t.email)}">Open the new owner's link</a>` : ''}</div>`
       : '<p class="small muted">Give the account to another person, for example when you change jobs. You lose access when they accept.</p><div><button class="btn btn-sm" data-act="transfer">Transfer ownership</button></div>';
     return `<section class="card"><div class="card-h"><h3>Ownership</h3></div><div class="card-b stack">${transfer}<hr><p class="small muted">Closing stops all sign-ins to this account. It cannot be undone from the portal.</p><div><button class="btn btn-sm btn-danger" data-act="close-account">Close account</button></div></div></section>`;
   }
@@ -65,9 +65,10 @@
       const roleCell = m1 && !owner && !self
         ? `<select class="sel" style="width:auto;min-width:150px" data-role-sel data-email="${esc(m.email)}" aria-label="Role for ${esc(MTN.nameOf(m.email, m))}">${a.roles.filter((x) => x.id !== 'owner').map((x) => `<option value="${x.id}" ${x.id === m.roleId ? 'selected' : ''} ${MTN.canGrant(a, x.perms, x.morpheus) ? '' : 'disabled'}>${esc(x.name)}</option>`).join('')}</select>`
         : `<b>${esc(r ? r.name : 'Account owner')}</b>`;
+      const mail = m1 && !owner ? `<div><button class="linkish" style="min-height:24px" data-act="user-email" data-email="${esc(m.email)}">${m.contact ? 'Change' : 'Add'} work email</button></div>` : '';
       const actions = self || !m1 || owner ? '' : `<button class="btn btn-sm" data-act="user-reset-pw" data-email="${esc(m.email)}">Reset password</button> ${u.mfa && u.mfa.length ? `<button class="btn btn-sm btn-ghost" data-act="user-reset-mfa" data-email="${esc(m.email)}">Reset second step</button> ` : ''}<button class="btn btn-sm btn-ghost" data-act="member-remove" data-email="${esc(m.email)}">Remove</button>`;
-      const id = owner ? `<span class="pill">Account owner</span> <span class="small muted">${esc(m.contact || u.email || '')}</span>` : `<span class="tid">${esc(m.username)}</span>${m.contact ? ` <span class="small muted">${esc(m.contact)}</span>` : ''}`;
-      return `<tr><td><b>${esc(MTN.nameOf(m.email, m))}</b>${self ? ' <span class="pill p-y">You</span>' : ''}<div class="small" style="margin-top:2px">${id}</div></td><td>${roleCell}</td><td>${consoleCell(r)}<div class="small" style="margin-top:var(--s1)">${mUser(a, m, r)}</div></td><td>${mfaCell(m)}</td><td class="small"><span class="pill ${m.lastSeen || owner ? 'p-ok' : 'p-wa'}">${u.mustChange ? 'Must change password' : m.lastSeen ? 'Active' : 'Never signed in'}</span><div class="muted" style="margin-top:4px">${m.lastSeen ? 'Signed in ' + fmtRel(m.lastSeen) : ''}</div></td><td><div class="acts">${actions}</div></td></tr>`;
+      const id = owner ? esc(m.contact || u.email || '') : `<span class="tid">${esc(m.username)}</span>${m.contact ? ' · ' + esc(m.contact) : a.security.directory ? ' · no work email' : ''}`;
+      return `<tr><td><b>${esc(MTN.nameOf(m.email, m))}</b>${self ? ' <span class="pill p-y">You</span>' : ''}<div class="small muted">${id}</div>${mail ? `<div class="small">${mail}</div>` : ''}</td><td>${roleCell}</td><td>${consoleCell(r)}<div class="small muted nw">${mUser(a, m, r)}</div></td><td>${mfaCell(m)}</td><td class="small"><span class="pill ${m.lastSeen || owner ? 'p-ok' : 'p-wa'}">${u.mustChange ? 'Must change password' : m.lastSeen ? 'Active' : 'Never signed in'}</span><div class="muted" style="margin-top:4px">${m.lastSeen ? 'Signed in ' + fmtRel(m.lastSeen) : ''}</div></td><td><div class="acts">${actions}</div></td></tr>`;
     }).join('');
     return `<div class="stack"><section class="card"><div class="card-h"><div><h3>Users in ${esc(MTN.tname(a))}</h3><p class="small muted" style="margin-top:var(--s1)">The account owner owns the tenant. Team members sign in with Tenant ID <span class="tid">${esc(a.alias || a.tid)}</span>, their user name and their password.</p></div>${m1 ? `<button class="btn btn-primary btn-sm" data-act="create-user">${ic('plus', 'ic-s')}Create a user</button>` : ''}</div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>User</th><th>Role</th><th>Cloud console</th><th>Second step</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>
@@ -84,7 +85,7 @@
     const hint = (id) => { const r = MTN.roleById(a, id); return r ? `${r.desc} ${MTN.hasConsole(r) ? 'Includes the cloud console (Morpheus role: ' + r.morpheus.name + '). The Morpheus user is created the first time they open it.' : 'Portal only. The cloud console stays closed.'}` : ''; };
     const close = MTN.modal('Create a user', `<div class="stack-s"><div class="field"><label class="label" for="iuser">User name</label><input class="inp tid" id="iuser" name="username" autocomplete="off" placeholder="funmi.adeyemi"><div class="hint">Unique in this tenant. Letters, digits, dots, hyphens and underscores.</div><div class="err" id="i-err-username"></div></div>
       <div class="field"><label class="label" for="iname">Full name <span class="opt">optional</span></label><input class="inp" id="iname" name="name" autocomplete="off"></div>
-      <div class="field"><label class="label" for="icontact">Contact email <span class="opt">optional</span></label><input class="inp" id="icontact" name="contact" type="email" autocomplete="off"><div class="hint">Used for billing, support and budget notices. It is not a sign-in.</div><div class="err" id="i-err-contact"></div></div>
+      <div class="field"><label class="label" for="icontact">Work email ${a.security.directory ? '' : '<span class="opt">optional</span>'}</label><input class="inp" id="icontact" name="contact" type="email" autocomplete="off"><div class="hint">${a.security.directory ? 'Company sign-in finds them by this email. Notices go here too.' : 'Used for billing, support and budget notices, and for company sign-in if you connect it.'}</div><div class="err" id="i-err-contact"></div></div>
       <div class="field"><label class="label" for="irole">Role</label><select class="sel" id="irole" name="role">${roles.map((x) => `<option value="${x.id}" ${x.id === 'viewer' ? 'selected' : ''} ${MTN.canGrant(a, x.perms, x.morpheus) ? '' : 'disabled'}>${esc(x.name)}</option>`).join('')}</select><div class="hint" id="irole-hint">${esc(hint('viewer'))}</div><div class="err" id="i-err-role"></div></div>
       <div class="field"><label class="label" for="ipw">First-time password <span class="opt">optional</span></label><input class="inp tid" id="ipw" name="password" autocomplete="off" placeholder="Leave empty to generate one"><div class="err" id="i-err-password"></div></div>
       ${MTN.demoOn() ? `<button type="button" class="btn btn-sm btn-ghost" data-act="fill-user" data-domain="${esc(dom)}">Fill sample details</button>` : ''}</div>`,
@@ -132,17 +133,18 @@
   }
 
   /* ---------- sign-in and security ---------- */
+  const lockedOut = (a) => { const n = MTN.noWorkEmail(a); return `${n.length === 1 ? '1 user has' : n.length + ' users have'} no work email and cannot use company sign-in: ${n.map((m) => m.username).join(', ')}.`; };
   function security(a) {
     const s = a.security, u = MTN.state().users[sess()] || {}, root = u.kind === 'root', can2 = MTN.can('security.manage', a);
-    const dev = (u.mfa || []).map((d) => `<tr><td><b>${esc(d.name)}</b></td><td>${d.type === 'totp' ? 'Authenticator app' : 'Passkey'}</td><td class="small muted">Added ${fmtRel(d.at)}</td><td style="text-align:right"><button class="btn btn-sm btn-ghost" data-act="mfa-remove" data-id="${d.id}">Remove</button></td></tr>`).join('');
+    const dev = (u.mfa || []).map((d) => `<tr><td><b>${esc(d.name)}</b></td><td>${d.type === 'totp' ? 'Authenticator app' : 'Passkey'}</td><td class="small muted">${fmtRel(d.at)}</td><td style="text-align:right"><button class="btn btn-sm btn-ghost" data-act="mfa-remove" data-id="${d.id}">Remove</button></td></tr>`).join('');
     const mine = `<section class="card"><div class="card-h"><div><h3>Your second step</h3><p class="small muted" style="margin-top:var(--s1)">${root ? 'Compulsory for the account owner.' : s.mfa ? 'This tenant requires one for every user.' : 'Optional, and recommended.'} You can register up to ${MTN.LIMITS.mfaMax} devices.</p></div><div class="row wrap"><button class="btn btn-sm" data-act="mfa-add" data-v="totp">Add an authenticator app</button><button class="btn btn-sm" data-act="mfa-add" data-v="passkey">Add a passkey</button></div></div>
-      ${dev ? `<div class="tbl-wrap"><table class="tbl"><tbody>${dev}</tbody></table></div>` : `<div class="empty">${ic('shield')}<b>No second step yet</b>Add an authenticator app or a passkey.</div>`}
+      ${dev ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>Added</th><th></th></tr></thead><tbody>${dev}</tbody></table></div>` : `<div class="empty">${ic('shield')}<b>No second step yet</b>Add an authenticator app or a passkey.</div>`}
       ${root ? `<div class="card-f"><span class="small muted" style="margin-right:auto">${(u.recovery || []).length} recovery code${(u.recovery || []).length === 1 ? '' : 's'} left. Each works once if you lose your devices.</span><button class="btn btn-sm" data-act="recovery-new">Make new recovery codes</button></div>` : ''}</section>
       <section class="card"><div class="card-h"><div><h3>Password</h3><p class="small muted" style="margin-top:var(--s1)">${root ? 'Forgotten it? Use Forgot your password on the sign-in page.' : 'Forgotten it? Ask an administrator to reset it.'}</p></div><button class="btn btn-sm" data-act="pw-change">Change password</button></div></section>`;
     const form = `<section class="card"><div class="card-h"><h3>Rules for this tenant</h3></div><form id="f-sec" class="card-b stack-s" novalidate>
       <label class="chk"><input type="checkbox" name="mfa" ${s.mfa ? 'checked' : ''}><span><b>Require a second step for every team member</b><br><span class="small muted">Users without one set it up at their next sign-in. The account owner always needs one.</span></span></label>
-      <label class="chk"><input type="checkbox" name="requireCompany" ${s.requireCompany ? 'checked' : ''} ${s.directory || s.requireCompany ? '' : 'disabled'}><span><b>Require company sign-in</b><br><span class="small muted">${s.directory ? 'Team members must sign in through the company directory instead of a password. The account owner is exempt, so a directory problem never locks the company out.' : 'Connect a company directory below first.'}</span></span></label><div class="err" id="e-requireCompany"></div>
-      <div class="field" style="max-width:360px"><label class="label" for="sdomain">Only allow contact emails from this domain <span class="opt">optional</span></label><div class="pre" data-pre="@"><input class="inp" id="sdomain" name="domain" value="${esc(s.domain)}" placeholder="ogunagro.ng"></div><div class="err" id="e-sdomain"></div></div>
+      <label class="chk"><input type="checkbox" name="requireCompany" ${s.requireCompany ? 'checked' : ''} ${s.directory || s.requireCompany ? '' : 'disabled'}><span><b>Require company sign-in</b><br><span class="small muted">${s.directory ? 'Team members must sign in through the company directory instead of a password. The account owner is exempt, so a directory problem never locks the company out.' : 'Connect a company directory below first.'}</span></span></label><div class="err" id="e-requireCompany"></div>${s.directory && MTN.noWorkEmail(a).length ? `<div class="note note-in small">${ic('info')}<span>${esc(lockedOut(a))} Add it under Users.</span></div>` : ''}
+      <div class="field" style="max-width:360px"><label class="label" for="sdomain">Only allow work emails from this domain <span class="opt">optional</span></label><div class="pre" data-pre="@"><input class="inp" id="sdomain" name="domain" value="${esc(s.domain)}" placeholder="ogunagro.ng"></div><div class="err" id="e-sdomain"></div></div>
       <label class="chk"><input type="checkbox" name="externalWatchers" ${s.externalWatchers ? 'checked' : ''}><span><b>Allow outside email addresses as watchers on support requests</b><br><span class="small muted">Off by default. When off, only users in this tenant can follow a request.</span></span></label>
       <div class="field" style="max-width:260px"><label class="label" for="ssess">Stay signed in for <span class="pill p-wa no-dot">Design only</span></label><select class="sel" id="ssess" name="session">${['1 hour', '8 hours', '24 hours', '7 days'].map((x) => `<option ${s.session === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
       <div class="row wrap"><button class="btn btn-primary">Save</button><span class="small muted">The second step, company sign-in and domain rules are enforced. The session length is saved but not enforced in this demo.</span></div></form></section>`;
@@ -164,9 +166,15 @@
   // Nothing is shown above the pages any more: a sign-in is only complete once the email is confirmed and the second step is set up.
   function banner() { return ''; }
   // The tenant and the signed-in user. A user belongs to one tenant, so there is nothing to switch.
+  // A company name is only a claim until staff approve it, so the top bar says where it stands.
+  const vtag = (a) => {
+    if (a.type !== 'business' || a.verification.state === 'passed') return '';
+    const t = { in_review: 'In review', needs_info: 'Info needed', declined: 'Not approved' }[a.verification.state] || 'Not verified';
+    return `<span class="pill ${a.verification.state === 'declined' ? 'p-er' : 'p-wa'} vtag">${t}</span>`;
+  };
   function switcher(a) {
     const r = MTN.roleOf(a), u = MTN.state().users[sess()];
-    return `<span class="tenant-chip" title="Tenant ID ${esc(a.tid)}"><span class="tn">${esc(MTN.tname(a))}</span><small>${u && u.kind === 'root' ? 'Account owner' : esc(u ? MTN.label(u.pid) : '') + (r ? ' · ' + esc(r.name) : '')}</small></span>`;
+    return `<span class="tenant-chip" title="Tenant ID ${esc(a.tid)}"><span class="tn">${esc(MTN.tname(a))}</span>${vtag(a)}<small>${u && u.kind === 'root' ? 'Account owner' : esc(u ? MTN.label(u.pid) : '') + (r ? ' · ' + esc(r.name) : '')}</small></span>`;
   }
   // A signed-in user whose tenant no longer has them (removed while signed in).
   function noTenant() {
@@ -204,6 +212,9 @@
       case 'close-account': closeModal(a); return true;
       case 'company-login': A.signOut(); location.href = 'index.html'; return true;
       case 'create-user': createUserModal(a); return true;
+      case 'user-email': { const m = a.members.find((x) => x.email === el.dataset.email); if (!m) return true;
+        MTN.modal('Work email', `<div class="field"><label class="label" for="wemail">Work email for ${esc(MTN.nameOf(m.email, m))}</label><input class="inp" id="wemail" name="contact" type="email" value="${esc(m.contact || '')}" autocomplete="off"><div class="hint">Company sign-in finds them by this email. Notices go here too.</div><div class="err" id="we-err"></div></div>`,
+          { submitLabel: 'Save', onSubmit: (fd) => { const r = A.setWorkEmail(MTN.me(), m.email, fd.get('contact')); if (!r.ok) { $('#we-err').textContent = r.error; return false; } MTN.toast('Work email saved', '', 'check'); } }); return true; }
       case 'fill-user': { const n = [['kemi.balogun', 'Kemi Balogun'], ['ngozi.akin', 'Ngozi Akin'], ['bayo.lawal', 'Bayo Lawal']][Math.floor(Math.random() * 3)]; $('#iuser').value = n[0]; $('#iname').value = n[1]; $('#icontact').value = n[0] + '@' + el.dataset.domain; return true; }
       case 'user-reset-pw': { const m = a.members.find((x) => x.email === el.dataset.email); if (!m) return true;
         MTN.modal('Reset this password?', `<p>${esc(MTN.nameOf(m.email, m))} gets a new first-time password and must change it at the next sign-in. Their current password stops working now.</p>`, { submitLabel: 'Reset password', onSubmit: () => { const r = A.resetUserPassword(MTN.me(), m.email); if (!r.ok) { MTN.toast('Not reset', r.error, 'info'); return; } setTimeout(() => passwordShown(MTN.me(), 'New first-time password', m.username, r.password), 0); } }); return true; }
@@ -237,8 +248,13 @@
   });
   document.addEventListener('submit', (e) => {
     if (e.target.id !== 'f-sec') return; e.preventDefault();
-    const fd = new FormData(e.target), r = A.saveSecurity(MTN.me(), { mfa: !!fd.get('mfa'), requireCompany: !!fd.get('requireCompany'), externalWatchers: !!fd.get('externalWatchers'), domain: fd.get('domain'), session: fd.get('session') });
-    if (!r.ok) { $$('#f-sec .err').forEach((x) => { x.textContent = ''; }); const el = $(r.field === 'requireCompany' ? '#e-requireCompany' : '#e-sdomain'); if (el) el.textContent = r.error; return; } MTN.toast('Security settings saved', '', 'shield');
+    const fd = new FormData(e.target), d = { mfa: !!fd.get('mfa'), requireCompany: !!fd.get('requireCompany'), externalWatchers: !!fd.get('externalWatchers'), domain: fd.get('domain'), session: fd.get('session') }, a = MTN.me();
+    const save = () => {
+      const r = A.saveSecurity(MTN.me(), d);
+      if (!r.ok) { $$('#f-sec .err').forEach((x) => { x.textContent = ''; }); const el = $(r.field === 'requireCompany' ? '#e-requireCompany' : '#e-sdomain'); if (el) el.textContent = r.error; return; } MTN.toast('Security settings saved', '', 'shield');
+    };
+    if (d.requireCompany && !a.security.requireCompany && MTN.noWorkEmail(a).length) MTN.modal('Some users will be locked out', `<p>${esc(lockedOut(a))} If you require it now, they cannot sign in until you add one.</p>`, { submitLabel: 'Require it anyway', danger: true, onSubmit: () => { save(); } });
+    else save();
   });
   document.addEventListener('click', (e) => { const m = $('#tenant-menu'); if (m && !m.hidden && !e.target.closest('.menu-wrap')) m.hidden = true; });
 

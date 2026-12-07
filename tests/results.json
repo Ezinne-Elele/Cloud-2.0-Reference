@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-07T13:42:48.020Z",
-  "passed": 68,
-  "total": 68,
+  "at": "2026-12-07T16:45:17.353Z",
+  "passed": 69,
+  "total": 69,
   "results": [
     {
       "id": "A-01",
@@ -115,7 +115,7 @@
       "id": "A-17",
       "name": "Wrong codes lock sign-in across restarts; the second step cannot be switched off",
       "ok": true,
-      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 14:57.\",\"mfa\":true}"
+      "detail": "{\"now\":\"Too many wrong codes. Try again after 7 Dec 2026, 18:00.\",\"mfa\":true}"
     },
     {
       "id": "A-18",
@@ -145,7 +145,7 @@
       "id": "A-22",
       "name": "Packages are not re-created on reload; a saved change persists",
       "ok": true,
-      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftx1t\"]"
+      "detail": "[\"risk\",\"finance\",\"cloud\",\"support\",\"onboarding\",\"comms\",\"insights\",\"auditor\",\"staffadmin\",\"demoadmin\",\"nightshiftd66\"]"
     },
     {
       "id": "B-01",
@@ -391,7 +391,13 @@
       "id": "E-11",
       "name": "Company sign-in reaches only a user whose contact email matches, in a tenant with a directory",
       "ok": true,
-      "detail": "{\"none\":\"This tenant has not connected a company sign-in.\",\"pw\":\"This tenant needs company sign-in. Use the company sign-in button instead.\"}"
+      "detail": "{\"none\":\"This tenant has not connected a company sign-in.\",\"pw\":\"This tenant needs company sign-in. Use Continue with company SSO instead.\"}"
+    },
+    {
+      "id": "E-22",
+      "name": "Company sign-in: the work email is required once connected, unique, editable and never blank",
+      "ok": true,
+      "detail": "{\"missing\":\"Enter their work email. Company sign-in finds them by it.\",\"taken\":\"funmi.adeyemi already uses this work email.\",\"blank\":\"Enter your work email.\"}"
     },
     {
       "id": "E-12",

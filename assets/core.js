@@ -340,7 +340,7 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.endsWith('@' + STAFF_DOMAIN)) return { ok: false, field: 'email', error: 'Enter a valid email address.' };
     if (S.users[email]) return { ok: false, field: 'email', error: 'This email already owns an account. Use a different address.' };
     a.transfer = { email, name, code: String(Math.floor(100000 + Math.random() * 900000)), at: Date.now(), tries: 0, by };
-    sendTo(email, { cat: 'code', subject: `You are asked to own ${tname(a)} on MTN Cloud`, body: `Hi ${first(name)}, open the MTN Cloud sign-in page, choose "Accept an account transfer" and enter the code ${a.transfer.code}. It works for ${TRANSFER_DAYS} days.` });
+    sendTo(email, { cat: 'code', subject: `You are asked to own ${tname(a)} on MTN Cloud`, body: `Hi ${first(name)}, accept ownership at index.html#accept=${encodeURIComponent(email)} and enter the code ${a.transfer.code}. It works for ${TRANSFER_DAYS} days.` });
     sendTo(a.ownerEmail, { cat: 'account', subject: 'Ownership transfer started', body: `${by === 'staff' ? 'MTN support' : 'You'} started moving ownership of ${tname(a)} to ${email}. Nothing changes until they accept. If you did not expect this, contact MTN support.` });
     const who2 = by === 'staff' ? staffName() : label(S.session);
     ev('account.transfer_started', a, { to: email, by }); audit(who2, `Started an ownership transfer to ${email}`, a, Date.now(), { action: 'account.transfer_started', after: email, reason: d.reason || '' });
@@ -495,6 +495,16 @@
   const isIam = (pid) => String(pid || '').includes('/');
   const label = (pid) => { const u = S && S.users[pid]; return u ? (u.kind === 'iam' ? u.username : u.email) : String(pid || ''); };
   const contactOf = (pid) => { const u = S && S.users[pid]; return u ? u.email || '' : ''; };
+  // One rule for creating and editing: required once a company directory is connected, and never shared by two users.
+  const workEmailProblem = (a, email, pid) => {
+    if (!email) return a.security.directory ? 'Enter their work email. Company sign-in finds them by it.' : '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return 'Enter a valid email address.';
+    if (a.security.domain && !email.endsWith('@' + a.security.domain)) return `This tenant only allows the @${a.security.domain} email domain. Change this under Sign-in and security.`;
+    const other = a.members.find((m) => m.email !== pid && m.email.includes('/') && m.contact === email);
+    return other ? `${other.username} already uses this work email.` : '';
+  };
+  // Team members company sign-in cannot find. Requiring it would lock them out.
+  const noWorkEmail = (a) => a.members.filter((m) => m.email.includes('/') && !m.contact);
   const tenantByRef = (ref) => { const r = String(ref || '').trim().toLowerCase().replace(/[\s-]/g, ''); return Object.values(S.accounts).find((a) => (a.tid && a.tid === r) || (a.alias && a.alias.replace(/-/g, '') === r) || a.id.toLowerCase() === String(ref || '').trim().toLowerCase()) || null; };
   const newUser = (o) => Object.assign({ pid: '', kind: 'root', username: '', email: '', name: '', tenantId: '', pw: '', mustChange: false, emailVerified: true, verifyCode: '', mfa: [], mfaDraft: '', recovery: [], fails: 0, lockUntil: 0, links: ['password'], method: 'password', pwAt: Date.now() }, o);
   // Password rule for every user. Placeholder numbers sit in LIMITS.
@@ -597,15 +607,16 @@
     signInIam(ref, username, pw) {
       const a = tenantByRef(ref), u = a && S.users[iamPid(a, username)];
       if (!u || u.kind !== 'iam') return { ok: false, field: 'pw', error: 'The Tenant ID, user name or password is not right.' };
-      if (a.security.requireCompany) return { ok: false, field: 'pw', error: 'This tenant needs company sign-in. Use the company sign-in button instead.', needsSso: true };
+      if (a.security.requireCompany) return { ok: false, field: 'pw', error: 'This tenant needs company sign-in. Use Continue with company SSO instead.', needsSso: true };
       return checkPassword(u, pw, 'username', 'password');
     },
     // Company sign-in for a tenant that connected its directory. The directory vouches for the work email, which must match a team member's contact email.
     signInSso(ref, workEmail) {
       const a = tenantByRef(ref), em = String(workEmail || '').trim().toLowerCase();
       if (!a || !a.security.directory) return { ok: false, field: 'tenant', error: 'This tenant has not connected a company sign-in.' };
+      if (!em) return { ok: false, field: 'email', error: 'Enter your work email.' };
       const m = a.members.find((x) => x.status === 'active' && x.contact === em && x.email.includes('/'));
-      if (!m) return { ok: false, field: 'email', error: 'No user in this tenant uses that work email.' };
+      if (!m) return { ok: false, field: 'email', error: 'You have not been added yet. Ask your account owner or an administrator to add you.' };
       const u = S.users[m.email]; u.mustChange = false; return A.advance(u, 'sso');
     },
     // The second step. A code from the authenticator app, a passkey, or one recovery code.
@@ -775,8 +786,7 @@
       if (!/^[a-z0-9][a-z0-9._-]{1,31}$/.test(username)) return { ok: false, field: 'username', error: 'A user name has 2 to 32 letters, digits, dots, hyphens or underscores.' };
       if (username === 'root') return { ok: false, field: 'username', error: 'This name is reserved for the account owner.' };
       if (a.members.some((m) => m.email === iamPid(a, username))) return { ok: false, field: 'username', error: 'This tenant already has a user with this name.' };
-      if (contact && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) return { ok: false, field: 'contact', error: 'Enter a valid email address, or leave it empty.' };
-      if (contact && a.security.domain && !contact.endsWith('@' + a.security.domain)) return { ok: false, field: 'contact', error: `This tenant only allows the @${a.security.domain} email domain. Change this under Sign-in and security.` };
+      const wrong = workEmailProblem(a, contact); if (wrong) return { ok: false, field: 'contact', error: wrong };
       const r = roleById(a, d.roleId); if (!r || r.id === 'owner') return { ok: false, field: 'role', error: 'Choose a role.' };
       if (!canGrant(a, r.perms, r.morpheus)) return { ok: false, field: 'role', error: 'You cannot give a role with more rights than your own.' };
       const pw = d.password ? String(d.password) : tempPassword(); const bad = pwProblem(pw); if (bad) return { ok: false, field: 'password', error: bad };
@@ -786,6 +796,14 @@
       const by = nameOf(S.session);
       ev('member.created', a, { user: username, role: r.id }); audit(by, `Created the user ${username} as ${r.name}`, a, Date.now(), { action: 'member.created', target: pid, after: r.id }); commit();
       return { ok: true, password: pw, username, tid: a.tid };
+    },
+    // The work email is what company sign-in matches on, so it can be added or corrected after the user exists.
+    setWorkEmail(a, pid, email) {
+      if (!can('people.manage', a)) return { ok: false, error: 'Your role cannot change users.' };
+      const m = a.members.find((x) => x.email === pid), u = S.users[pid]; if (!m || !u || u.kind !== 'iam') return { ok: false, error: 'Only a user created in this tenant can be changed here.' };
+      const contact = String(email || '').trim().toLowerCase(), wrong = workEmailProblem(a, contact, pid); if (wrong) return { ok: false, field: 'contact', error: wrong };
+      const before = m.contact; m.contact = contact; u.email = contact;
+      audit(nameOf(S.session), `Changed the work email of ${m.username}`, a, Date.now(), { action: 'person.work_email', target: pid, before, after: contact }); commit(); return { ok: true };
     },
     // An administrator gives a user a new first-time password. The user must change it at the next sign-in. The account owner resets through email instead.
     resetUserPassword(a, pid, password) {
@@ -1277,6 +1295,6 @@
   const balCard = (t, used, foot) => { const pct = Math.min(100, Math.round((used / t.budget) * 100)), left = Math.max(0, t.budget - used); return `<div class="idcard bal"><div class="hd"><span>Left to deploy this month</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="${naira(left)} left to deploy">${naira(left)}</div><div class="foilbar" aria-hidden="true"><i class="used" style="width:${pct}%"></i><i class="left"></i></div><div class="foot"><span>${naira(used)} used</span><b>of ${naira(t.budget)}</b></div>${pct >= 100 ? '<div class="foot"><b>Spend limit reached. New deployments are blocked.</b></div>' : pct >= 80 ? '<div class="foot"><b>' + pct + '% used</b></div>' : ''}${foot ? `<div class="foot">${foot}</div>` : ''}</div>`; };
   const stripCard = (ref, now, names, line) => `<div class="idcard strip"><div class="hd"><span>${line}</span><span class="brand-mark">MTN</span></div><div class="amt" style="font-size:clamp(26px,2.6vw,34px)">${ref}</div><div class="segs" role="img" aria-label="Step ${now} of ${names.length}: ${names[now - 1]}">${names.map((n, i) => `<i class="${i + 1 < now ? 'done' : i + 1 === now ? 'now' : 'ahead'}"></i>`).join('')}</div><div class="foot"><span>Step ${now} of ${names.length}</span><b>${names[now - 1]}</b></div></div>`;
   const gaugeCard = (o) => `<div class="idcard bal"><div class="hd"><span>${o.title}</span><span class="brand-mark">MTN</span></div><div class="amt" role="img" aria-label="${o.title}: ${o.amt}">${o.amt}</div><div class="foilbar" aria-hidden="true"><i class="used" style="width:${Math.max(0, Math.min(100, o.pct))}%"></i><i class="left"></i></div><div class="foot"><span>${o.l}</span><b>${o.r}</b></div>${o.rows ? `<div class="rows">${o.rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>` : ''}</div>`;
-  Object.assign(MTN, { closeBlockers, gaugeCard, balCard, stripCard, idCard, fmtTid, LIMITS, LEVELS, VAT, STAFF_DOMAIN, demoOn, demoVisible, setDemo, staffCan, sendTo, owners, needsSecond, audit, ev, send, locked, PERMS, MLV, MLV_ORDER, MFEATURES, MLOCKED, MGROUPS, MPRESET, mpreset, hasConsole, mLabel, maxLevel, mphPending, tenantsOf, memberOf, label, contactOf, tenantByRef, iamPid, isIam, DEMO_PW, totpCode, pwProblem, can, canGrant, isOwner, roleOf, roleById, tname, nameOf, who, visible, BUDGET_LIST, mine: (a, m) => m.to === a.ownerEmail || (!!a.phone.number && m.to === a.phone.number) || (!!a.billing.alertPhone && m.to === a.billing.alertPhone), SERVICES, VAT, ymOf, addMonths, monthLabel, currentLines, walletAccount, state, me, acct, spend, vmCost, A, cacCheck, normPhone, toast, modal, openMessages, closeDrawer, unreadCount, demoMenu, commit, save, load,
+  Object.assign(MTN, { closeBlockers, noWorkEmail, gaugeCard, balCard, stripCard, idCard, fmtTid, LIMITS, LEVELS, VAT, STAFF_DOMAIN, demoOn, demoVisible, setDemo, staffCan, sendTo, owners, needsSecond, audit, ev, send, locked, PERMS, MLV, MLV_ORDER, MFEATURES, MLOCKED, MGROUPS, MPRESET, mpreset, hasConsole, mLabel, maxLevel, mphPending, tenantsOf, memberOf, label, contactOf, tenantByRef, iamPid, isIam, DEMO_PW, totpCode, pwProblem, can, canGrant, isOwner, roleOf, roleById, tname, nameOf, who, visible, BUDGET_LIST, mine: (a, m) => m.to === a.ownerEmail || (!!a.phone.number && m.to === a.phone.number) || (!!a.billing.alertPhone && m.to === a.billing.alertPhone), SERVICES, VAT, ymOf, addMonths, monthLabel, currentLines, walletAccount, state, me, acct, spend, vmCost, A, cacCheck, normPhone, toast, modal, openMessages, closeDrawer, unreadCount, demoMenu, commit, save, load,
     setViewer(fn) { viewerFilter = fn; }, finishActivations });
 })();

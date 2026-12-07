@@ -413,6 +413,17 @@ T('E-11', 'Company sign-in reaches only a user whose contact email matches, in a
   const pw = A.signInIam('ogun-agro', 'funmi.adeyemi', 'Demo-Pass-2026'), who = A.signInSso('ogun-agro', 'nobody@ogunagro.ng'), ok = A.signInSso('ogun-agro', 'funmi.adeyemi@ogunagro.ng');
   return pass(!none.ok && !pw.ok && pw.needsSso && !who.ok && ok.ok && w.MTN.state().session === iam(w, o, 'funmi.adeyemi') && w.MTN.state().method === 'sso', { none: none.error, pw: pw.error });
 });
+T('E-22', 'Company sign-in: the work email is required once connected, unique, editable and never blank', () => {
+  const w = CW(), A = w.MTN.A; const o = cust(w, 'bisi.coker@ogunagro.ng');
+  const before = A.createUser(o, { username: 'no.mail', roleId: 'viewer' }), listed = w.MTN.noWorkEmail(o).length;
+  A.saveSecurity(o, Object.assign({}, o.security, { directory: 'Okta' }));
+  const missing = A.createUser(o, { username: 'second', roleId: 'viewer' }), taken = A.createUser(o, { username: 'second', contact: 'funmi.adeyemi@ogunagro.ng', roleId: 'viewer' });
+  const pid = iam(w, o, 'no.mail'), clash = A.setWorkEmail(o, pid, 'Funmi.Adeyemi@ogunagro.ng'); A.signOut();
+  const blank = A.signInSso('ogun-agro', ''), unknown = A.signInSso('ogun-agro', 'no.mail@ogunagro.ng'); A.enter(o.ownerEmail);
+  const set = A.setWorkEmail(o, pid, 'no.mail@ogunagro.ng'), left = w.MTN.noWorkEmail(o).length; A.signOut();
+  const now = A.signInSso('ogun-agro', 'no.mail@ogunagro.ng');
+  return pass(before.ok && listed === 1 && missing.field === 'contact' && taken.field === 'contact' && !clash.ok && !blank.ok && /not been added/.test(unknown.error) && set.ok && left === 0 && now.ok, { missing: missing.error, taken: taken.error, blank: blank.error, now: now.error });
+});
 T('E-12', 'Old data moves into the new model: roots, IAM users and Tenant IDs', () => {
   H.load(fs.readFileSync(__dirname + '/fixtures/v7-email-model.json', 'utf8'));
   const w = CW(), S = w.MTN.state(), A = w.MTN.A, o = Object.values(S.accounts).find((a) => a.ownerEmail === 'bisi.coker@ogunagro.ng');

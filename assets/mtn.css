@@ -667,3 +667,33 @@ h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -.005em; }
 }
 @media (prefers-reduced-motion: reduce) { .side-toggle { transition: none; } }
 .hero2 + .grid2 { margin-top: 18px; }
+.tenant-chip .vtag { flex: none; white-space: nowrap; }
+@media (max-width: 720px) { .tenant-chip .vtag { display: none; } }
+
+/* Tables, one rule for all: cells line up on their first line. One main line, at most one grey line under it. */
+.tbl td { vertical-align: top; line-height: 1.45; padding-top: 14px; padding-bottom: 14px; }
+.tbl td > .pill:first-child { margin-top: -1px; }
+.tbl td > .btn, .tbl td > .acts, .tbl td > div > .btn:only-child { margin-top: -6px; }
+.tbl td > .sel, .tbl td > .inp, .tbl td > .row > .inp { margin-top: -8px; }
+.tbl td .acts { flex-wrap: wrap; align-items: center; }
+.tbl td > .small, .tbl td > div.small { margin-top: 2px; }
+.tbl.matrix th, .tbl.matrix td { padding-left: 6px; padding-right: 6px; text-align: center; }
+.tbl.matrix th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.tbl.matrix th:first-child, .tbl.matrix td:first-child { text-align: left; padding-left: 16px; }
+details.more > summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+details.more[open] > summary { margin-bottom: 4px; }
+.tbl .nw { white-space: nowrap; }
+.tbl .acts { min-width: 215px; }
+.tbl td .inp { vertical-align: middle; }
+.tbl td > .pill:first-child { margin-top: -3px; }
+.tbl td .sel { min-width: 140px; }
+.tbl td > .row.inrow { margin-top: -8px; align-items: center; flex-wrap: nowrap; }
+.tbl td > .row.inrow > .inp { margin-top: 0; }
+/* Laptop widths: wide tables give up one-line niceties before they scroll sideways. */
+@media (max-width: 1400px) {
+  .tbl .nw { white-space: normal; }
+  .tbl .acts { flex-direction: column; align-items: flex-end; min-width: 0; }
+  .tbl th, .tbl td { padding-left: 9px; padding-right: 9px; }
+  .tbl td .sel { min-width: 130px; }
+}
+.tbl td .linkish { border: 0; background-color: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
